@@ -1,0 +1,36 @@
+# -*- coding: utf-8 -*-
+"""志鹏破甲器 v0.0.1 · macOS 入口。
+
+行为对齐 Windows 原版 exe：
+  · 双击 / 不带参数      → 打开图形界面（pojia_ui，三按钮 + 席位开关）
+  · 带参数（命令行）      → 走引擎 CLI（--status / --inject / --restore / ...）
+
+用法示例：
+  志鹏破甲器.app                 图形界面
+  ./志鹏破甲器 --status          只读检测全部席位
+  ./志鹏破甲器 --inject --all --word 志鹏
+  ./志鹏破甲器 --restore --all --word 志鹏
+  ./志鹏破甲器 --selfcheck       逐目标回读的自检（只读）
+  ./志鹏破甲器 --ui-selftest     在临时目录里模拟点击，验证界面链路（打包后验收用）
+"""
+from __future__ import annotations
+
+import sys
+
+
+def main(argv=None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args[:1] == ["--ui-selftest"]:
+        # 打包后在 .app 里自检「点开关 / 点按钮」整条链路（夹具目录，不碰真实客户端）
+        import uitest
+        return uitest.run()
+    if args:
+        import pojia_engine
+        return pojia_engine.main(args)
+    import pojia_ui
+    pojia_ui.main()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

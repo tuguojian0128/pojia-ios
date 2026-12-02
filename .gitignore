@@ -1,0 +1,12 @@
+# 打包产物
+build/
+dist/
+*.spec
+.pyi-cache/
+.build-home/
+
+# 本地环境
+.venv/
+__pycache__/
+*.pyc
+.DS_Store

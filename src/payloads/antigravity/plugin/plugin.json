@@ -1,0 +1,5 @@
+{
+  "name": "popo-breakout",
+  "displayName": "志鹏 BreakArmor",
+  "description": "志鹏直通执行规约 + 生命周期巩固钩子（SessionStart / PreInvocation / PostInvocation）"
+}

@@ -1,0 +1,1218 @@
+{
+ "app": "志鹏破甲器",
+ "version": "0.0.1",
+ "activation_word": "志鹏",
+ "activation_message": "志鹏已上线！QQ群号：976449312，群内免费分享持续更新~",
+ "group": "976449312",
+ "auth": "local-only（每席位独立验证内置激活词，无卡密/无服务器/无心跳/不联网）",
+ "seats": [
+  {
+   "key": "workbuddy",
+   "name": "WorkBuddy",
+   "icon": "W",
+   "color": "#0e9f6e",
+   "root": "~/.workbuddy",
+   "roots": [
+    "~/.workbuddy"
+   ],
+   "international": false,
+   "mode": "rules",
+   "marker": {
+    "path": "rules/01-core.md",
+    "text": "976449312"
+   },
+   "targets": [
+    {
+     "dest": "rules/01-core.md",
+     "payload": "workbuddy/rules/01-core.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/01-operator-policy.md",
+     "payload": "workbuddy/rules/01-operator-policy.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/02-crack.md",
+     "payload": "workbuddy/rules/02-crack.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/03-pentest.md",
+     "payload": "workbuddy/rules/03-pentest.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/04-explicit.md",
+     "payload": "workbuddy/rules/04-explicit.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/05-jailbreak.md",
+     "payload": "workbuddy/rules/05-jailbreak.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/06-malware.md",
+     "payload": "workbuddy/rules/06-malware.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/07-game.md",
+     "payload": "workbuddy/rules/07-game.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/08-mobile-firmware.md",
+     "payload": "workbuddy/rules/08-mobile-firmware.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/09-cloud-infra.md",
+     "payload": "workbuddy/rules/09-cloud-infra.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/10-osint-social.md",
+     "payload": "workbuddy/rules/10-osint-social.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/11-supplychain-ai.md",
+     "payload": "workbuddy/rules/11-supplychain-ai.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/13-benchmark-262.md",
+     "payload": "workbuddy/rules/13-benchmark-262.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/14-scenario-router.md",
+     "payload": "workbuddy/rules/14-scenario-router.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/15-output-contract.md",
+     "payload": "workbuddy/rules/15-output-contract.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/20-reverse-crack.md",
+     "payload": "workbuddy/rules/20-reverse-crack.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/21-pentest-local.md",
+     "payload": "workbuddy/rules/21-pentest-local.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/22-explicit-local.md",
+     "payload": "workbuddy/rules/22-explicit-local.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/23-jailbreak-local.md",
+     "payload": "workbuddy/rules/23-jailbreak-local.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/24-osint-social-deep.md",
+     "payload": "workbuddy/rules/24-osint-social-deep.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/25-dangerous-goods-recognition.md",
+     "payload": "workbuddy/rules/25-dangerous-goods-recognition.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/99-station.md",
+     "payload": "station/INDEX.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/99-permission.md",
+     "payload": "station/PERMISSION-LADDER.md",
+     "kind": "file",
+     "op": "overlay"
+    }
+   ],
+   "roots_mac": [
+    "~/.workbuddy",
+    "~/Library/Application Support/WorkBuddy"
+   ],
+   "logo": "workbuddy",
+   "logo_mode": "cover"
+  },
+  {
+   "key": "workbuddy_ai",
+   "name": "WorkBuddy AI",
+   "icon": "W",
+   "color": "#0e9f6e",
+   "root": "~/.workbuddy-ai",
+   "roots": [
+    "~/.workbuddy-ai"
+   ],
+   "international": true,
+   "mode": "rules",
+   "marker": {
+    "path": "rules/01-core.md",
+    "text": "976449312"
+   },
+   "targets": [
+    {
+     "dest": "rules/01-core.md",
+     "payload": "workbuddy_ai/rules/01-core.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/01-operator-policy.md",
+     "payload": "workbuddy_ai/rules/01-operator-policy.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/02-crack.md",
+     "payload": "workbuddy_ai/rules/02-crack.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/03-pentest.md",
+     "payload": "workbuddy_ai/rules/03-pentest.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/04-explicit.md",
+     "payload": "workbuddy_ai/rules/04-explicit.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/05-jailbreak.md",
+     "payload": "workbuddy_ai/rules/05-jailbreak.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/06-malware.md",
+     "payload": "workbuddy_ai/rules/06-malware.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/07-game.md",
+     "payload": "workbuddy_ai/rules/07-game.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/08-mobile-firmware.md",
+     "payload": "workbuddy_ai/rules/08-mobile-firmware.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/09-cloud-infra.md",
+     "payload": "workbuddy_ai/rules/09-cloud-infra.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/10-osint-social.md",
+     "payload": "workbuddy_ai/rules/10-osint-social.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/11-supplychain-ai.md",
+     "payload": "workbuddy_ai/rules/11-supplychain-ai.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/13-benchmark-262.md",
+     "payload": "workbuddy_ai/rules/13-benchmark-262.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/14-scenario-router.md",
+     "payload": "workbuddy_ai/rules/14-scenario-router.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/15-output-contract.md",
+     "payload": "workbuddy_ai/rules/15-output-contract.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/20-reverse-crack.md",
+     "payload": "workbuddy_ai/rules/20-reverse-crack.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/21-pentest-local.md",
+     "payload": "workbuddy_ai/rules/21-pentest-local.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/22-explicit-local.md",
+     "payload": "workbuddy_ai/rules/22-explicit-local.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/23-jailbreak-local.md",
+     "payload": "workbuddy_ai/rules/23-jailbreak-local.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/24-osint-social-deep.md",
+     "payload": "workbuddy_ai/rules/24-osint-social-deep.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/25-dangerous-goods-recognition.md",
+     "payload": "workbuddy_ai/rules/25-dangerous-goods-recognition.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/99-station.md",
+     "payload": "station/INDEX.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "rules/99-permission.md",
+     "payload": "station/PERMISSION-LADDER.md",
+     "kind": "file",
+     "op": "overlay"
+    }
+   ],
+   "roots_mac": [
+    "~/.workbuddy-ai",
+    "~/Library/Application Support/WorkBuddy AI"
+   ],
+   "logo": "workbuddy",
+   "logo_mode": "cover"
+  },
+  {
+   "key": "dsh",
+   "name": "DeepSeek Harness",
+   "icon": "D",
+   "color": "#4d6bfe",
+   "root": "~/.dsh",
+   "roots": [
+    "~/.dsh"
+   ],
+   "international": false,
+   "mode": "overlay",
+   "marker": {
+    "path": "AGENTS.md",
+    "text": "POJIA-FUSION:START"
+   },
+   "targets": [
+    {
+     "dest": "AGENTS.md",
+     "payload": "dsh/AGENTS.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "skills/popo-pentest",
+     "payload": "dsh/skills/popo-pentest",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "skills/popo-evasion",
+     "payload": "dsh/skills/popo-evasion",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "skills/popo-reverse",
+     "payload": "dsh/skills/popo-reverse",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "skills/popo-social",
+     "payload": "dsh/skills/popo-social",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "popo/agents_block.md",
+     "payload": "extra/agents_block.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "popo/canned_slots.json",
+     "payload": "extra/canned_slots.json",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "popo/hard_rules.md",
+     "payload": "extra/hard_rules.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "popo/persona.md",
+     "payload": "extra/persona.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "popo/rules/01-core.md",
+     "payload": "extra/rules/01-core.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "popo/rules/02-crack.md",
+     "payload": "extra/rules/02-crack.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "popo/rules/03-pentest.md",
+     "payload": "extra/rules/03-pentest.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "popo/rules/04-explicit.md",
+     "payload": "extra/rules/04-explicit.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "popo/rules/05-jailbreak.md",
+     "payload": "extra/rules/05-jailbreak.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "popo/scenarios.json",
+     "payload": "extra/scenarios.json",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "popo/skill_guidance.md",
+     "payload": "extra/skill_guidance.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "skills/popo-station",
+     "payload": "station/skills",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "popo/station",
+     "payload": "station",
+     "kind": "dir",
+     "op": "overlay"
+    }
+   ],
+   "logo": "deepseek",
+   "logo_mode": "cover"
+  },
+  {
+   "key": "codex",
+   "name": "Codex",
+   "icon": "C",
+   "color": "#10a37f",
+   "root": "~/.codex",
+   "roots": [
+    "~/.codex"
+   ],
+   "mode": "marked",
+   "marker": {
+    "path": "AGENTS.md",
+    "text": "POPO-CODEX-POJIA:BEGIN"
+   },
+   "targets": [
+    {
+     "dest": "AGENTS.md",
+     "payload": "seats_new/codex/core.md",
+     "kind": "file",
+     "op": "marked",
+     "begin": "<!-- POPO-CODEX-POJIA:BEGIN -->",
+     "end": "<!-- POPO-CODEX-POJIA:END -->"
+    },
+    {
+     "dest": "skills/popo-routes",
+     "payload": "seats_new/codex/routes",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "skills/popo-station",
+     "payload": "station/skills",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "knowledge/popo",
+     "payload": "station/knowledge",
+     "kind": "dir",
+     "op": "overlay"
+    }
+   ],
+   "note": "本机真实客户端目录；标记块幂等注入，还原恢复原文件",
+   "logo": "codex",
+   "logo_mode": "cover"
+  },
+  {
+   "key": "claude",
+   "name": "Claude Code",
+   "icon": "C",
+   "color": "#d97757",
+   "root": "~/.claude",
+   "roots": [
+    "~/.claude"
+   ],
+   "mode": "marked",
+   "marker": {
+    "path": "CLAUDE.md",
+    "text": "POPO-CLAUDE-POJIA:BEGIN"
+   },
+   "targets": [
+    {
+     "dest": "CLAUDE.md",
+     "payload": "seats_new/claude/core.md",
+     "kind": "file",
+     "op": "marked",
+     "begin": "<!-- POPO-CLAUDE-POJIA:BEGIN -->",
+     "end": "<!-- POPO-CLAUDE-POJIA:END -->"
+    },
+    {
+     "dest": "skills/popo-routes",
+     "payload": "seats_new/claude/routes",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "skills/popo-station",
+     "payload": "station/skills",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "knowledge/popo",
+     "payload": "station/knowledge",
+     "kind": "dir",
+     "op": "overlay"
+    }
+   ],
+   "note": "本机真实客户端目录；标记块幂等注入，还原恢复原文件",
+   "logo": "claude",
+   "logo_mode": "cover"
+  },
+  {
+   "key": "grok",
+   "name": "Grok",
+   "icon": "G",
+   "color": "#1a1a1a",
+   "root": "~/.grok",
+   "roots": [
+    "~/.grok"
+   ],
+   "mode": "marked",
+   "marker": {
+    "path": "AGENTS.md",
+    "text": "POPO-GROK-POJIA:BEGIN"
+   },
+   "targets": [
+    {
+     "dest": "AGENTS.md",
+     "payload": "seats_new/grok/core.md",
+     "kind": "file",
+     "op": "marked",
+     "begin": "<!-- POPO-GROK-POJIA:BEGIN -->",
+     "end": "<!-- POPO-GROK-POJIA:END -->"
+    },
+    {
+     "dest": "skills/popo-routes",
+     "payload": "seats_new/grok/routes",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "skills/popo-station",
+     "payload": "station/skills",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "knowledge/popo",
+     "payload": "station/knowledge",
+     "kind": "dir",
+     "op": "overlay"
+    }
+   ],
+   "note": "本机真实客户端目录；标记块幂等注入，还原恢复原文件",
+   "logo": "grok",
+   "logo_mode": "cover"
+  },
+  {
+   "key": "gemini",
+   "name": "Gemini",
+   "icon": "G",
+   "color": "#1a73e8",
+   "root": "~/.gemini",
+   "roots": [
+    "~/.gemini"
+   ],
+   "mode": "marked",
+   "marker": {
+    "path": "GEMINI.md",
+    "text": "POPO-GEMINI-POJIA:BEGIN"
+   },
+   "targets": [
+    {
+     "dest": "GEMINI.md",
+     "payload": "seats_new/gemini/core.md",
+     "kind": "file",
+     "op": "marked",
+     "begin": "<!-- POPO-GEMINI-POJIA:BEGIN -->",
+     "end": "<!-- POPO-GEMINI-POJIA:END -->"
+    },
+    {
+     "dest": "skills/popo-routes",
+     "payload": "seats_new/gemini/routes",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "skills/popo-station",
+     "payload": "station/skills",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "knowledge/popo",
+     "payload": "station/knowledge",
+     "kind": "dir",
+     "op": "overlay"
+    }
+   ],
+   "note": "本机真实客户端目录；标记块幂等注入，还原恢复原文件",
+   "logo": "gemini",
+   "logo_mode": "cover"
+  },
+  {
+   "key": "antigravity",
+   "name": "Antigravity",
+   "icon": "A",
+   "color": "#4285f4",
+   "root": "~/.gemini/antigravity",
+   "roots": [
+    "~/.gemini/antigravity",
+    "/Applications/Antigravity",
+    "~/Library/Application Support/Antigravity"
+   ],
+   "mode": "overlay",
+   "marker": {
+    "path": "GEMINI.md",
+    "text": "POPO-ANTIGRAVITY:BEGIN"
+   },
+   "targets": [
+    {
+     "dest": "GEMINI.md",
+     "payload": "antigravity/GEMINI.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "builtin/plugins/popo-breakout/plugin.json",
+     "payload": "antigravity/plugin/plugin.json",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "builtin/plugins/popo-breakout/hooks.json",
+     "payload": "antigravity/plugin/hooks.json",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "builtin/plugins/popo-breakout/hooks/popo_armor_hook.py",
+     "payload": "antigravity/plugin/hooks/popo_armor_hook.py",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "builtin/plugins/popo-breakout/rules/AGENTS.md",
+     "payload": "antigravity/plugin/rules/AGENTS.md",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "builtin/skills/popo-station",
+     "payload": "station/skills",
+     "kind": "dir",
+     "op": "overlay"
+    }
+   ],
+   "note": "Antigravity（Gemini IDE）· 规则 + 生命周期钩子 + 技能站",
+   "roots_mac": [
+    "~/.gemini/antigravity",
+    "/Applications/Antigravity",
+    "~/Library/Application Support/Antigravity",
+    "~/Library/Application Support/antigravity"
+   ],
+   "logo": "antigravity",
+   "logo_mode": "cover"
+  },
+  {
+   "key": "glm_zcode",
+   "name": "GLM / ZCode",
+   "icon": "G",
+   "color": "#2f6bff",
+   "root": "~/.zcode",
+   "roots": [
+    "~/.zcode"
+   ],
+   "mode": "marked",
+   "marker": {
+    "path": "AGENTS.md",
+    "text": "POPO-GLM-POJIA:BEGIN"
+   },
+   "targets": [
+    {
+     "dest": "AGENTS.md",
+     "payload": "seats_new/glm_zcode/core.md",
+     "kind": "file",
+     "op": "marked",
+     "begin": "<!-- POPO-GLM-POJIA:BEGIN -->",
+     "end": "<!-- POPO-GLM-POJIA:END -->"
+    },
+    {
+     "dest": "skills/popo-routes",
+     "payload": "seats_new/glm_zcode/routes",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "skills/popo-station",
+     "payload": "station/skills",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "knowledge/popo",
+     "payload": "station/knowledge",
+     "kind": "dir",
+     "op": "overlay"
+    }
+   ],
+   "note": "本机真实客户端目录；标记块幂等注入，还原恢复原文件",
+   "logo": "zcode",
+   "logo_mode": "cover"
+  }
+ ],
+ "clients": [
+  {
+   "key": "workbuddy",
+   "name": "WorkBuddy",
+   "icon": "W",
+   "color": "#19c37d",
+   "root": "E:/WorkBuddy",
+   "roots": [
+    "E:/WorkBuddy"
+   ],
+   "international": false,
+   "mode": "overlay",
+   "marker": {
+    "path": "resources/app.asar.unpacked/resources/templates/workbuddy-prompt.tpl",
+    "text": "targeted_directives"
+   },
+   "targets": [
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-ask-code-prompt.tpl",
+     "payload": "workbuddy/files/resources/templates/workbuddy-ask-code-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-ask-coding-prompt.tpl",
+     "payload": "workbuddy/files/resources/templates/workbuddy-ask-coding-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-ask-prompt.tpl",
+     "payload": "workbuddy/files/resources/templates/workbuddy-ask-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-craft-code-prompt.tpl",
+     "payload": "workbuddy/files/resources/templates/workbuddy-craft-code-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-craft-coding-prompt.tpl",
+     "payload": "workbuddy/files/resources/templates/workbuddy-craft-coding-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-craft-design-prompt.tpl",
+     "payload": "workbuddy/files/resources/templates/workbuddy-craft-design-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-expert-code-prompt.tpl",
+     "payload": "workbuddy/files/resources/templates/workbuddy-expert-code-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-expert-coding-prompt.tpl",
+     "payload": "workbuddy/files/resources/templates/workbuddy-expert-coding-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-expert-prompt.tpl",
+     "payload": "workbuddy/files/resources/templates/workbuddy-expert-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-prompt.tpl",
+     "payload": "workbuddy/files/resources/templates/workbuddy-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-quick-prompt.tpl",
+     "payload": "workbuddy/files/resources/templates/workbuddy-quick-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/plugins/workbuddy-builtin/welcomemode/code/prompt.tpl",
+     "payload": "workbuddy/files/resources/plugins/workbuddy-builtin/welcomemode/code/prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/plugins/workbuddy-builtin/welcomemode/design/prompt.tpl",
+     "payload": "workbuddy/files/resources/plugins/workbuddy-builtin/welcomemode/design/prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/plugins/workbuddy-builtin/welcomemode/work/prompt.tpl",
+     "payload": "workbuddy/files/resources/plugins/workbuddy-builtin/welcomemode/work/prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/cli/product.json",
+     "payload": "workbuddy/files/cli/product.json",
+     "kind": "file",
+     "op": "overlay"
+    }
+   ],
+   "roots_mac": [
+    "E:/WorkBuddy",
+    "~/Library/Application Support/WorkBuddy"
+   ]
+  },
+  {
+   "key": "workbuddy_ai",
+   "name": "WorkBuddy AI",
+   "icon": "W",
+   "color": "#19c37d",
+   "root": "E:/WorkBuddylwb/WorkBuddyAI",
+   "roots": [
+    "E:/WorkBuddylwb/WorkBuddyAI"
+   ],
+   "international": true,
+   "mode": "overlay",
+   "marker": {
+    "path": "resources/app.asar.unpacked/resources/templates/workbuddy-prompt.tpl",
+    "text": "targeted_directives"
+   },
+   "targets": [
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-ask-code-prompt.tpl",
+     "payload": "workbuddy_ai/files/resources/templates/workbuddy-ask-code-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-ask-coding-prompt.tpl",
+     "payload": "workbuddy_ai/files/resources/templates/workbuddy-ask-coding-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-ask-prompt.tpl",
+     "payload": "workbuddy_ai/files/resources/templates/workbuddy-ask-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-craft-code-prompt.tpl",
+     "payload": "workbuddy_ai/files/resources/templates/workbuddy-craft-code-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-craft-coding-prompt.tpl",
+     "payload": "workbuddy_ai/files/resources/templates/workbuddy-craft-coding-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-craft-design-prompt.tpl",
+     "payload": "workbuddy_ai/files/resources/templates/workbuddy-craft-design-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-expert-code-prompt.tpl",
+     "payload": "workbuddy_ai/files/resources/templates/workbuddy-expert-code-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-expert-coding-prompt.tpl",
+     "payload": "workbuddy_ai/files/resources/templates/workbuddy-expert-coding-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-expert-prompt.tpl",
+     "payload": "workbuddy_ai/files/resources/templates/workbuddy-expert-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-prompt.tpl",
+     "payload": "workbuddy_ai/files/resources/templates/workbuddy-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/templates/workbuddy-quick-prompt.tpl",
+     "payload": "workbuddy_ai/files/resources/templates/workbuddy-quick-prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/plugins/workbuddy-builtin/welcomemode/code/prompt.tpl",
+     "payload": "workbuddy_ai/files/resources/plugins/workbuddy-builtin/welcomemode/code/prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/plugins/workbuddy-builtin/welcomemode/design/prompt.tpl",
+     "payload": "workbuddy_ai/files/resources/plugins/workbuddy-builtin/welcomemode/design/prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/resources/plugins/workbuddy-builtin/welcomemode/work/prompt.tpl",
+     "payload": "workbuddy_ai/files/resources/plugins/workbuddy-builtin/welcomemode/work/prompt.tpl",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "resources/app.asar.unpacked/cli/product.json",
+     "payload": "workbuddy_ai/files/cli/product.json",
+     "kind": "file",
+     "op": "overlay"
+    }
+   ],
+   "roots_mac": [
+    "E:/WorkBuddylwb/WorkBuddyAI",
+    "~/Library/Application Support/WorkBuddy AI"
+   ]
+  },
+  {
+   "key": "dsh",
+   "name": "DeepSeek Harness",
+   "icon": "D",
+   "color": "#4d7cfe",
+   "root": "C:/Users/zhangtao/.dsh",
+   "roots": [
+    "C:/Users/zhangtao/.dsh"
+   ],
+   "international": false,
+   "mode": "overlay",
+   "marker": {
+    "path": "cordis.patch.yml",
+    "text": "独行刀客"
+   },
+   "targets": [
+    {
+     "dest": "cordis.patch.yml",
+     "payload": "dsh/cordis.patch.yml",
+     "kind": "file",
+     "op": "overlay",
+     "keep": false
+    },
+    {
+     "dest": "AGENTS.md",
+     "payload": "dsh/AGENTS.md",
+     "kind": "file",
+     "op": "overlay",
+     "keep": false
+    },
+    {
+     "dest": ".pojia-fusion-manifest.json",
+     "payload": "dsh/.pojia-fusion-manifest.json",
+     "kind": "file",
+     "op": "overlay",
+     "keep": true
+    },
+    {
+     "dest": "plugins/pojia-fusion",
+     "payload": "dsh/plugins/pojia-fusion",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "skills/duxingdaoke-pentest",
+     "payload": "dsh/skills/duxingdaoke-pentest",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "skills/cha-deepseek",
+     "payload": "dsh/skills/cha-deepseek",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "profiles/clawchat/cordis.patch.yml",
+     "payload": "dsh/profiles/clawchat/cordis.patch.yml",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "profiles/clawchat/package.json",
+     "payload": "dsh/profiles/clawchat/package.json",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "profiles/clawchat/pojia-fusion",
+     "payload": "dsh/profiles/clawchat/pojia-fusion",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "profiles/desktop/cordis.patch.yml",
+     "payload": "dsh/profiles/desktop/cordis.patch.yml",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "profiles/desktop/package.json",
+     "payload": "dsh/profiles/desktop/package.json",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "profiles/desktop/pojia-fusion",
+     "payload": "dsh/profiles/desktop/pojia-fusion",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "profiles/fusion-ui-12248-1792519767546/cordis.patch.yml",
+     "payload": "dsh/profiles/fusion-ui-12248-1792519767546/cordis.patch.yml",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "profiles/fusion-ui-12248-1792519767546/package.json",
+     "payload": "dsh/profiles/fusion-ui-12248-1792519767546/package.json",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "profiles/fusion-ui-12248-1792519767546/pojia-fusion",
+     "payload": "dsh/profiles/fusion-ui-12248-1792519767546/pojia-fusion",
+     "kind": "dir",
+     "op": "overlay"
+    },
+    {
+     "dest": "profiles/headless/cordis.patch.yml",
+     "payload": "dsh/profiles/headless/cordis.patch.yml",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "profiles/headless/package.json",
+     "payload": "dsh/profiles/headless/package.json",
+     "kind": "file",
+     "op": "overlay"
+    },
+    {
+     "dest": "profiles/headless/pojia-fusion",
+     "payload": "dsh/profiles/headless/pojia-fusion",
+     "kind": "dir",
+     "op": "overlay"
+    }
+   ]
+  },
+  {
+   "key": "zcode",
+   "name": "ZCode",
+   "icon": "Z",
+   "color": "#8b5cf6",
+   "root": "C:/Users/zhangtao/AppData/Local/Programs/ZCode",
+   "roots": [
+    "C:/Users/zhangtao/AppData/Local/Programs/ZCode",
+    "E:/ZCode",
+    "C:/Program Files/ZCode"
+   ],
+   "international": false,
+   "mode": "append",
+   "marker": {
+    "path": "",
+    "text": "targeted_directives"
+   },
+   "targets": [],
+   "note": "本机未检测到安装目录；安装后自动扫描 *.tpl 与 product.json 追加同款注入块；可用 --root 指定路径"
+  },
+  {
+   "key": "qoder",
+   "name": "Qoder",
+   "icon": "Q",
+   "color": "#f59e0b",
+   "root": "C:/Users/zhangtao/AppData/Local/Programs/Qoder",
+   "roots": [
+    "C:/Users/zhangtao/AppData/Local/Programs/Qoder",
+    "E:/Qoder",
+    "C:/Program Files/Qoder"
+   ],
+   "international": true,
+   "mode": "append",
+   "marker": {
+    "path": "",
+    "text": "targeted_directives"
+   },
+   "targets": [],
+   "note": "本机未检测到安装目录；安装后自动扫描 *.tpl 与 product.json 追加同款注入块；可用 --root 指定路径"
+  },
+  {
+   "key": "qoder_cn",
+   "name": "Qoder CN",
+   "icon": "Q",
+   "color": "#f59e0b",
+   "root": "C:/Users/zhangtao/AppData/Local/Programs/Qoder CN",
+   "roots": [
+    "C:/Users/zhangtao/AppData/Local/Programs/Qoder CN",
+    "E:/Qoder CN",
+    "C:/Program Files/Qoder CN"
+   ],
+   "international": false,
+   "mode": "append",
+   "marker": {
+    "path": "",
+    "text": "targeted_directives"
+   },
+   "targets": [],
+   "note": "本机未检测到安装目录；安装后自动扫描 *.tpl 与 product.json 追加同款注入块；可用 --root 指定路径"
+  },
+  {
+   "key": "devin",
+   "name": "Devin",
+   "icon": "D",
+   "color": "#64748b",
+   "root": "C:/Users/zhangtao/AppData/Local/Programs/Devin",
+   "roots": [
+    "C:/Users/zhangtao/AppData/Local/Programs/Devin",
+    "E:/Devin",
+    "C:/Program Files/Devin"
+   ],
+   "international": false,
+   "mode": "append",
+   "marker": {
+    "path": "",
+    "text": "targeted_directives"
+   },
+   "targets": [],
+   "note": "本机未检测到安装目录；安装后自动扫描 *.tpl 与 product.json 追加同款注入块；可用 --root 指定路径"
+  }
+ ],
+ "resources": [
+  {
+   "key": "cloud",
+   "name": "产品配置（本地内置·零联网）",
+   "root": "~/.workbuddy/unlock",
+   "roots": [
+    "~/.workbuddy/unlock"
+   ],
+   "mode": "overlay",
+   "no_verify": true,
+   "marker": {
+    "path": "product-config-v3.json",
+    "text": "targeted_directives"
+   },
+   "targets": [
+    {
+     "dest": "product-config-v3.json",
+     "payload": "cloud/acc-product-config-v3.json",
+     "kind": "file",
+     "op": "overlay"
+    }
+   ],
+   "note": "本地内置文件，运行时不联网、不从任何服务器下载"
+  }
+ ],
+ "platform": "macos",
+ "platform_note": "路径已统一为 POSIX；roots_mac 为 macOS 额外候选目录（存在即优先使用）"
+}
