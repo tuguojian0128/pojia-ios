@@ -16,7 +16,7 @@
 
 ## 下载和打开
 
-前往 [v0.0.1 下载页](https://github.com/tuguojian0128/pojia-ios/releases/tag/v0.0.1)，下载 `志鹏破甲器-mac-v0.0.1.zip`。
+前往 [v0.0.1 下载页](https://github.com/tuguojian0128/pojia-ios/releases/tag/v0.0.1)，下载 `zhipeng-pojia-macos-arm64-v0.0.1.zip`。
 
 1. 解压，将 `志鹏破甲器.app` 拖入「应用程序」。压缩包内同时附有使用说明和改编声明。
 2. 打开应用。程序自带 Python / Tcl-Tk，使用成品无需另装运行环境。

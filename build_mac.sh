@@ -8,7 +8,7 @@
 # 产物：
 #   dist/志鹏破甲器.app                                  双击即用
 #   dist/志鹏破甲器.app/Contents/MacOS/志鹏破甲器        命令行入口（--status 等）
-#   dist/志鹏破甲器-mac-v0.0.1.zip                       分发用（已 ad-hoc 签名）
+#   dist/zhipeng-pojia-macos-arm64-v0.0.1.zip                       分发用（已 ad-hoc 签名）
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -126,7 +126,7 @@ SIZE=$(du -sh "$APP" | cut -f1)
 echo "✓ 打包完成：${APP}（${SIZE}）"
 
 if [ "$DO_ZIP" = "1" ]; then
-  ZIP="dist/${APP_NAME}-mac-v${APP_VER}.zip"
+  ZIP="dist/zhipeng-pojia-macos-$(uname -m)-v${APP_VER}.zip"
   rm -f "$ZIP"
   # 使用独立暂存目录，把操作说明和改编声明一起放进分发包。
   # ditto 保留 .app 中的符号链接和签名封条。
