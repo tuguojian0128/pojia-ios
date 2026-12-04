@@ -20,6 +20,15 @@ import sys
 
 def main(argv=None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
+    if args[:1] == ["--workbench-selftest"]:
+        import workbench_test
+        return workbench_test.run()
+    if args[:1] == ["--workspace-status"]:
+        import json
+        import pojia_engine
+        from pojia_workspace import Workspace
+        print(json.dumps(Workspace(pojia_engine).diagnose(), ensure_ascii=False, indent=2))
+        return 0
     if args[:1] == ["--ui-selftest"]:
         # 打包后在 .app 里自检「点开关 / 点按钮」整条链路（夹具目录，不碰真实客户端）
         import uitest
@@ -27,8 +36,8 @@ def main(argv=None) -> int:
     if args:
         import pojia_engine
         return pojia_engine.main(args)
-    import pojia_ui
-    pojia_ui.main()
+    import pojia_workbench
+    pojia_workbench.main()
     return 0
 
 

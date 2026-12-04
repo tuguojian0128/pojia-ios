@@ -19,3 +19,9 @@
 界面中的 WorkBuddy、DeepSeek、Codex、Claude、Grok、Gemini、Antigravity、ZCode 图标属于各自产品及权利人，仅用于标识所对应的客户端。图标的逐项输入资源与来源记录见 [产品图标来源](tools/logo-src/official/README.md)。
 
 本项目与图标所指产品之间的适配关系，不表示获得这些产品的官方背书。
+
+## 词库工作台新增内容
+
+2026-12-05 新增的 pojia_library.py、pojia_workspace.py、pojia_workbench.py、workbench_test.py 与 library_seed.json 中的原创词库采用 MIT 许可，见 LICENSE-workbench.txt。此许可仅覆盖上述新增内容及相应新增测试，不改变原包资源的来源与许可。
+
+参考 YS-pojia-Source、pojia-modifier、DSH-Preset-Plus、CC Switch 和 rulesync 的公开功能设计，本次由本项目独立实现统一工作台；未直接打包其代码、提示词资料集或自动评测框架。

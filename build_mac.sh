@@ -53,9 +53,14 @@ echo "▶ PyInstaller 打包（$(uname -m)）"
   --add-data "src/payloads:payloads" \
   --add-data "src/assets:assets" \
   --add-data "src/clients.json:." \
+  --add-data "src/library_seed.json:." \
   --paths src \
   --hidden-import pojia_engine \
   --hidden-import pojia_ui \
+  --hidden-import pojia_workbench \
+  --hidden-import pojia_workspace \
+  --hidden-import pojia_library \
+  --hidden-import workbench_test \
   --hidden-import wbp \
   --hidden-import uitest \
   src/main.py
@@ -106,6 +111,13 @@ else
   echo "✗ 界面自检失败："; tail -20 /tmp/pojia_build_uismoke.log; exit 1
 fi
 
+echo "▶ 冒烟：词库工作台完整操作链"
+if POJIA_HOME="$SMOKE_HOME" "$CLI" --workbench-selftest >/tmp/pojia_workbench_uismoke.log 2>&1; then
+  echo "  ✓ 词库编辑、预设组合、写入与还原链路正常"
+else
+  echo "✗ 工作台自检失败："; tail -30 /tmp/pojia_workbench_uismoke.log; exit 1
+fi
+
 if [ "$DO_SMOKE" = "1" ]; then
   echo "▶ 冒烟：启动 GUI 3 秒"
   POJIA_HOME="$SMOKE_HOME" "$CLI" >/tmp/pojia_build_gui.log 2>&1 &
@@ -135,6 +147,7 @@ if [ "$DO_ZIP" = "1" ]; then
   ditto "$APP" "$RELEASE_STAGE/$APP_NAME.app"
   cp 使用说明-mac.txt "$RELEASE_STAGE/使用说明.txt"
   cp README.md README-mac.md NOTICE.md "$RELEASE_STAGE/"
+  cp LICENSE-workbench.txt "$RELEASE_STAGE/"
   ditto docs "$RELEASE_STAGE/docs"
   mkdir -p "$RELEASE_STAGE/tools/logo-src/official"
   cp tools/logo-src/official/README.md "$RELEASE_STAGE/tools/logo-src/official/README.md"
