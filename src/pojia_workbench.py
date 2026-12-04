@@ -12,41 +12,40 @@ import pojia_engine as engine
 from pojia_ui import capsule, FONT_UI, TK_SCALING
 from pojia_workspace import Workspace, SKILL_DIRS, MCP_FILES, redacted
 
-BG, CARD, FIELD = "#0b1019", "#172031", "#111925"
-FG, MUT, BLUE, BORDER = "#e8edf6", "#94a4bc", "#a6b8df", "#2b384b"
+from pojia_widgets import (BG, SIDEBAR, CARD, FIELD, FG, MUT, BLUE, BORDER, GREEN, AMBER,
+                           Pill, Navigation, ToggleSwitch, apply_style, short_path)
+
 KINDS = {"phrase": "词条", "term": "术语", "preset": "组合预设", "resource": "原包资料"}
 
 
-class Pill(tk.Canvas):
-    def __init__(self, parent, text, command, primary=False, width=108):
-        super().__init__(parent, width=width, height=36, highlightthickness=0, bg=parent.cget("bg"))
-        self.command, self.primary, self.label = command, primary, text
-        self.normal = BLUE if primary else "#253146"
-        self.shape = capsule(self, 1, 2, width - 1, 34, fill=self.normal, outline=BORDER)
-        self.create_text(width / 2, 18, text=text, fill="#142135" if primary else FG,
-                         font=(FONT_UI, 10))
-        self.bind("<Enter>", lambda _: self.itemconfigure(self.shape, fill="#bdccee" if primary else "#354760"))
-        self.bind("<Leave>", lambda _: self.itemconfigure(self.shape, fill=self.normal))
-        self.bind("<Button-1>", lambda _: command())
-        self.bind("<Return>", lambda _: command())
-        self.configure(takefocus=True, cursor="hand2")
+from pojia_extensions import ExtensionsPage
 
 
-class Workbench:
+class Workbench(ExtensionsPage):
     def __init__(self, root, workspace=None):
         self.root = root
         self.ws = workspace or Workspace(engine)
         self.library = self.ws.library
         self.busy, self.page = False, ""
+        self._busy_client = None
+        self.client_switches = {}
+        self.client_states = {}
+        self._switch_position_job = None
         self.results = queue.Queue()
         self.editor_record, self.editor_items = None, []
         self.dirty = False
         self.mcp_dirty = False
+        self.extension_tab = "skills"
+        self.extension_key = "claude"
+        self.last_client = "workbuddy"
+        self.client_dirty = False
+        self._loading_client = False
+        self._client_values = None
         self.buttons, self.nav = {}, {}
         root.title(f"{engine.APP_NAME} v{engine.APP_VER} · 词库工作台")
         width, height = min(1120, root.winfo_screenwidth() - 40), min(820, root.winfo_screenheight() - 95)
         root.geometry(f"{width}x{height}")
-        root.minsize(880, 620)
+        root.minsize(920, 660)
         root.configure(bg=BG)
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.tk.call("tk", "scaling", TK_SCALING)
@@ -54,27 +53,14 @@ class Workbench:
         self._layout()
         self.show("clients")
         self._poll_id = root.after(80, self._poll)
+        self._client_refresh_id = root.after(1800, self.poll_client_states)
 
     def _style(self):
-        s = ttk.Style(self.root)
-        s.theme_use("clam")
-        s.configure("TFrame", background=BG)
-        s.configure("TLabel", background=BG, foreground=FG, font=(FONT_UI, 10))
-        s.configure("TEntry", fieldbackground=FIELD, foreground=FG, insertcolor=FG, bordercolor=BORDER, padding=6)
-        s.configure("TCombobox", fieldbackground=FIELD, foreground=FG, background=CARD, padding=5,
-                    arrowcolor=MUT, selectbackground=FIELD, selectforeground=FG)
-        s.map("TCombobox", fieldbackground=[("readonly", FIELD)], foreground=[("readonly", FG)])
-        s.configure("Treeview", background=FIELD, fieldbackground=FIELD, foreground=FG,
-                    rowheight=35, borderwidth=0, font=(FONT_UI, 10))
-        s.configure("Treeview.Heading", background=CARD, foreground=MUT, font=(FONT_UI, 9), padding=7)
-        s.map("Treeview", background=[("selected", "#304466")], foreground=[("selected", "#ffffff")])
-        s.configure("TCheckbutton", background=BG, foreground=MUT)
-        self.root.option_add("*TCombobox*Listbox.background", FIELD)
-        self.root.option_add("*TCombobox*Listbox.foreground", FG)
+        self.style = apply_style(self.root)
 
     def label(self, parent, text, size=10, muted=False):
         return tk.Label(parent, text=text, bg=parent.cget("bg"), fg=MUT if muted else FG,
-                        font=(FONT_UI, size), anchor="w", justify="left")
+                        font=(FONT_UI, size, "bold" if size >= 15 else "normal"), anchor="w", justify="left")
 
     def row(self, parent):
         frame = tk.Frame(parent, bg=parent.cget("bg"))
@@ -92,8 +78,8 @@ class Workbench:
         box = tk.Frame(parent, bg=parent.cget("bg"))
         box.pack(fill="both", expand=True, pady=4)
         t = tk.Text(box, bg=FIELD, fg=FG, insertbackground=FG, selectbackground="#354c71",
-                    wrap="word", bd=0, padx=12, pady=10, font=(FONT_UI, 10), height=height,
-                    undo=True, highlightthickness=1, highlightbackground=BORDER)
+                    wrap="word", bd=0, padx=12, pady=10, font=(FONT_UI, 11), height=height,
+                    undo=True, highlightthickness=0, spacing1=3, spacing3=3)
         scroll = ttk.Scrollbar(box, command=t.yview)
         t.configure(yscrollcommand=scroll.set)
         scroll.pack(side="right", fill="y"); t.pack(fill="both", expand=True)
@@ -105,34 +91,77 @@ class Workbench:
         f = tk.Frame(parent, bg=parent.cget("bg"))
         f.pack(fill="both", expand=True)
         t = ttk.Treeview(f, columns=columns, show="headings", height=height, selectmode="browse")
+        t.tag_configure('odd', background='#151f2e')
+        t.tag_configure('even', background=FIELD)
         for col, w in zip(columns, widths):
             t.heading(col, text=col); t.column(col, width=w, minwidth=65, stretch=True)
-        sb = ttk.Scrollbar(f, command=t.yview); t.configure(yscrollcommand=sb.set)
+        def scroll(*args):
+            t.yview(*args)
+            if t is getattr(self, 'client_tree', None):
+                self.schedule_client_switches()
+        sb = ttk.Scrollbar(f, command=scroll)
+        def scrolled(*args):
+            sb.set(*args)
+            if t is getattr(self, 'client_tree', None):
+                self.schedule_client_switches()
+        t.configure(yscrollcommand=scrolled)
         sb.pack(side="right", fill="y"); t.pack(fill="both", expand=True)
         return t
 
     def _layout(self):
-        header = tk.Frame(self.root, bg=BG, padx=22, pady=16); header.pack(fill="x")
-        brand = tk.Frame(header, bg=BG); brand.pack(side="left")
-        self.label(brand, engine.APP_NAME, 19).pack(anchor="w")
-        self.label(brand, "本地词库 · 组合预设 · 客户端配置", 9, True).pack(anchor="w", pady=(3, 0))
-        actions = tk.Frame(header, bg=BG); actions.pack(side="right")
-        for label, fn, primary in [("全部破甲", self.apply_all, True), ("全部还原", self.restore_all, False),
-                                   ("全部检测", self.detect_all, False)]:
-            self.button(actions, label, fn, primary, key=label)
-        body = tk.Frame(self.root, bg=BG); body.pack(fill="both", expand=True)
-        sidebar = tk.Frame(body, bg=BG, width=156, padx=14); sidebar.pack(side="left", fill="y"); sidebar.pack_propagate(False)
-        for key, label in [("clients", "客户端"), ("library", "词库"), ("presets", "组合预设"),
-                           ("extensions", "技能 / MCP"), ("backups", "备份 / 诊断")]:
-            button = Pill(sidebar, label, lambda k=key: self.show(k), width=132)
-            button.pack(pady=5); self.nav[key] = button
-        self.label(sidebar, "v" + engine.APP_VER, 9, True).pack(side="bottom", anchor="w", pady=16)
-        self.content = tk.Frame(body, bg=BG, padx=8, pady=3); self.content.pack(fill="both", expand=True, padx=(0, 16))
-        self.status_var = tk.StringVar(value="先选词条组成预设，预览后应用到客户端。")
-        status = tk.Label(self.root, textvariable=self.status_var, anchor="w", bg=CARD, fg=MUT,
-                          font=(FONT_UI, 9), padx=18, pady=9)
-        status.pack(fill="x", side="bottom")
+        sidebar = tk.Frame(self.root, bg=SIDEBAR, width=202)
+        sidebar.pack(side='left', fill='y'); sidebar.pack_propagate(False)
+        brand = tk.Frame(sidebar, bg=SIDEBAR, padx=22, pady=28); brand.pack(fill='x')
+        self.label(brand, engine.APP_NAME, 17).pack(anchor='w')
+        self.label(brand, '词库工作台', 10, True).pack(anchor='w', pady=(6, 0))
+        tk.Frame(sidebar, bg=BORDER, height=1).pack(fill='x', padx=22, pady=(2, 20))
+        for key, label, symbol in [('clients', '客户端', '◫'), ('library', '词库', '≡'),
+                                   ('presets', '组合预设', '◇'), ('extensions', '技能与 MCP', '⌘'),
+                                   ('backups', '备份与诊断', '↺')]:
+            button = Navigation(sidebar, label, symbol, lambda k=key: self.show(k))
+            button.pack(pady=4, padx=14); self.nav[key] = button
+        bottom = tk.Frame(sidebar, bg=SIDEBAR, padx=22, pady=22); bottom.pack(side='bottom', fill='x')
+        self.label(bottom, '●  本地运行', 9, True).pack(anchor='w')
+        self.label(bottom, 'v' + engine.APP_VER, 9, True).pack(anchor='w', pady=(6, 0))
+        workspace = tk.Frame(self.root, bg=BG); workspace.pack(fill='both', expand=True)
+        header = tk.Frame(workspace, bg=BG, padx=26, pady=17); header.pack(fill='x')
+        self.breadcrumb = tk.StringVar(value='工作台  /  客户端')
+        tk.Label(header, textvariable=self.breadcrumb, bg=BG, fg=MUT, font=(FONT_UI, 10)).pack(side='left')
+        actions = tk.Frame(header, bg=BG); actions.pack(side='right')
+        for label, fn, primary in [('全部破甲', self.apply_all, True), ('全部还原', self.restore_all, False),
+                                   ('全部检测', self.detect_all, False)]:
+            self.button(actions, label, fn, primary, width=100, key=label)
+        tk.Frame(workspace, bg=BORDER, height=1).pack(fill='x')
+        self.status_var = tk.StringVar(value='先选词条组成预设，预览后应用到客户端。')
+        status = tk.Label(workspace, textvariable=self.status_var, anchor='w', bg=BG, fg=MUT,
+                          font=(FONT_UI, 9), padx=26, pady=10)
+        status.pack(fill='x', side='bottom')
+        self.content = tk.Frame(workspace, bg=BG)
+        self.content.pack(fill='both', expand=True, padx=26, pady=(20, 0))
         self.root.bind('<MouseWheel>', self.scroll_editor, add='+')
+        self.root.bind('<Command-s>', self.shortcut_save)
+        self.root.bind('<Control-s>', self.shortcut_save)
+        self.root.bind('<Command-f>', self.shortcut_search)
+        self.root.bind('<Control-f>', self.shortcut_search)
+
+    def heading(self, title, description):
+        self.label(self.content, title, 21).pack(anchor='w')
+        self.label(self.content, description, 10, True).pack(anchor='w', pady=(7, 19))
+
+    def shortcut_save(self, _=None):
+        if self.page in {'library', 'presets'}:
+            self.save_record()
+        elif self.page == 'extensions' and getattr(self, 'extension_tab', '') == 'mcp':
+            self.save_mcp_draft()
+        elif self.page == 'clients':
+            self.save_client()
+        return 'break'
+
+    def shortcut_search(self, _=None):
+        entry = getattr(self, 'search_entry', None)
+        if entry and entry.winfo_exists():
+            entry.focus_set(); entry.selection_range(0, 'end')
+        return 'break'
 
     def scroll_editor(self, event):
         canvas = getattr(self, 'editor_canvas', None)
@@ -147,6 +176,13 @@ class Workbench:
         if self.busy:
             self.status_var.set("当前操作处理中，请稍候")
             return False
+        if self.client_dirty:
+            choice = messagebox.askyesnocancel('未保存的客户端配置', '保存当前客户端配置后再离开？', parent=self.root)
+            if choice is None:
+                return False
+            if choice and not self.save_client():
+                return False
+            self.client_dirty = False
         if self.mcp_dirty:
             choice = messagebox.askyesnocancel('未保存的 MCP 草稿', '保存当前 MCP 草稿后再离开？', parent=self.root)
             if choice is None:
@@ -166,17 +202,30 @@ class Workbench:
     def close(self):
         if self.guard():
             self.root.after_cancel(self._poll_id)
+            self.root.after_cancel(self._client_refresh_id)
+            if self._switch_position_job:
+                self.root.after_cancel(self._switch_position_job)
             self.root.destroy()
 
     def show(self, page):
         if not self.guard():
             return
+        job = getattr(self, '_mcp_highlight_id', None)
+        if job:
+            self.root.after_cancel(job)
+            self._mcp_highlight_id = None
+        if self._switch_position_job:
+            self.root.after_cancel(self._switch_position_job)
+            self._switch_position_job = None
         self.page = page
+        self.breadcrumb.set("工作台  /  " + {"clients":"客户端", "library":"词库", "presets":"组合预设", "extensions":"技能与 MCP", "backups":"备份与诊断"}[page])
+        self.buttons = {k:v for k,v in self.buttons.items() if k.startswith("全部")}
         self.editor_record = None
+        self.status_var.set({"clients":"选择客户端查看配置。应用前可以预览实际差异。", "library":"选择词条编辑正文，也可以导入已有资料。", "presets":"选择词条组成预设，预览完整正文后再应用。", "extensions":"选择技能或 MCP 配置，管理各客户端的扩展。", "backups":"查看操作批次和备份完整性，按时间顺序还原。"}[page])
         for child in self.content.winfo_children():
             child.destroy()
         for key, button in self.nav.items():
-            button.itemconfigure(button.shape, fill="#394e70" if key == page else button.normal)
+            button.set_active(key == page)
         {"clients": self.clients_page, "library": self.library_page, "presets": self.library_page,
          "extensions": self.extensions_page, "backups": self.backups_page}[page]()
 
@@ -189,6 +238,8 @@ class Workbench:
             self.status_var.set("当前操作处理中，请稍候")
             return
         self.busy = True; self.status_var.set(message)
+        if self.page == 'clients':
+            self.position_client_switches()
         def worker():
             try:
                 self.results.put((True, fn()))
@@ -201,13 +252,16 @@ class Workbench:
             while True:
                 ok, result = self.results.get_nowait()
                 self.busy = False
+                self._busy_client = None
                 if ok:
-                    self.status_var.set(result.get("message", str(result)) if isinstance(result, dict) else str(result))
                     if self.page == "clients":
                         self.refresh_clients()
                     if self.page == "backups":
                         self.refresh_backups()
+                    self.status_var.set(result.get("message", str(result)) if isinstance(result, dict) else str(result))
                 else:
+                    if self.page == 'clients':
+                        self.refresh_clients()
                     self.error(result)
         except queue.Empty:
             pass
@@ -241,10 +295,20 @@ class Workbench:
         return selection[0]
 
     def clients_page(self):
-        self.label(self.content, "客户端管理", 17).pack(anchor="w")
-        self.label(self.content, "选择预设 → 保存配置 → 预览差异 → 写入。新客户端适配已通过夹具验证。", 9, True).pack(anchor="w", pady=6)
-        self.client_tree = self.tree(self.content, ("客户端", "目录", "预设", "状态"), (140, 270, 145, 150), height=9)
+        self.heading("客户端管理", "每行独立控制：打开破甲，关闭还原。也可在下方预览并应用预设。")
+        tools = self.row(self.content)
+        self.client_query = tk.StringVar()
+        self.client_filter = tk.StringVar(value='全部客户端')
+        self.search_entry = ttk.Entry(tools, textvariable=self.client_query, width=28)
+        self.search_entry.pack(side='left', fill='x', expand=True, padx=(0, 10))
+        ttk.Combobox(tools, textvariable=self.client_filter,
+                     values=['全部客户端', '已检测到目录', '未检测到目录', '规则已写入'], state='readonly', width=15).pack(side='left')
+        self.button(tools, '重新检测', self.refresh_clients, width=100)
+        self.client_tree = self.tree(self.content, ("客户端", "目录", "预设", "状态", "开关"), (150, 160, 115, 140, 74), height=7)
+        self.client_tree.column('开关', width=74, minwidth=74, stretch=False, anchor='center')
         self.client_tree.bind("<<TreeviewSelect>>", self.load_client)
+        self.client_tree.bind('<<TreeviewSelect>>', lambda _: self.schedule_client_switches(), add='+')
+        self.client_tree.bind('<Configure>', lambda _: self.schedule_client_switches(), add='+')
         self.client_tree.configure(show="tree headings")
         self.client_tree.column('#0', width=40, minwidth=40, stretch=False)
         self.client_tree.heading('#0', text='')
@@ -257,7 +321,9 @@ class Workbench:
                     self.client_logos[c['key']] = logo.subsample(max(1, round(logo.width() / 28)))
                 except tk.TclError:
                     pass
-        config = tk.Frame(self.content, bg=BG); config.pack(fill="x", pady=9)
+        config = tk.Frame(self.content, bg=CARD, padx=16, pady=12); config.pack(fill="x", pady=(14, 0))
+        self.client_detail_title = self.label(config, '客户端配置', 13)
+        self.client_detail_title.pack(anchor='w', pady=(0, 5))
         row = self.row(config)
         self.label(row, "配置目录", muted=True).pack(side="left", padx=(0, 10))
         self.client_path = tk.StringVar()
@@ -278,34 +344,158 @@ class Workbench:
         self.button(row, "还原此客户端", self.restore_selected, width=120)
         self.button(row, "详细检测", self.inspect_selected)
         self.button(row, "核实加载", self.loading_evidence, width=90)
+        self.client_query.trace_add('write', lambda *_: self.refresh_clients())
+        self.client_filter.trace_add('write', lambda *_: self.refresh_clients())
+        for var in [self.client_path, self.client_preset, self.client_variables]:
+            var.trace_add('write', self.mark_client_dirty)
         self.refresh_clients()
-        self.client_tree.selection_set(self.ws.clients[0]["key"])
+        if self.client_tree.exists(self.last_client):
+            self.client_tree.selection_set(self.last_client)
+        self.load_client()
 
     def refresh_clients(self):
         selected = self.client_tree.selection()
+        for switch in self.client_switches.values():
+            if switch.winfo_exists():
+                switch.destroy()
+        self.client_switches = {}
+        self.client_states = {}
         self.client_tree.delete(*self.client_tree.get_children())
+        words = self.client_query.get().casefold().split()
+        mode = self.client_filter.get()
+        count = 0
         for c in self.ws.clients:
-            info = self.ws.inspect(c["key"])
+            info = self.ws.inspect(c['key'])
             try:
-                preset = self.library.get(info["preset"])["name"] if info["preset"] else "原包规则"
+                preset = self.library.get(info['preset'])['name'] if info['preset'] else '原包规则'
             except ValueError:
                 preset = '预设缺失，请重新选择'
-            state = "已写入 · 加载待核实" if info["written"] else '预设已变化 / 文件有差异' if info['needs_apply'] else "原包规则已存在" if info["legacy"] else "待配置" if info["detected"] else "未检测到目录"
-            self.client_tree.insert("", "end", iid=c["key"], image=self.client_logos.get(c['key'], ''),
-                                    values=(c["name"], str(self.ws.root(c["key"])), preset, state))
-        if selected:
-            self.client_tree.selection_set(selected)
+            if not all(w in (c['name'] + ' ' + c['key'] + ' ' + preset).casefold() for w in words):
+                continue
+            on = self.client_rules_on(info)
+            if mode == '已检测到目录' and not info['detected'] or mode == '未检测到目录' and info['detected'] or mode == '规则已写入' and not on:
+                continue
+            state = '已写入 · 待核实加载' if info['written'] else '有变更，待应用' if info['needs_apply'] else '原包规则已存在' if info['legacy'] else '可以配置' if info['detected'] else '未找到目录'
+            self.client_tree.insert('', 'end', iid=c['key'], image=self.client_logos.get(c['key'], ''),
+                                    values=(c['name'], short_path(self.ws.root(c['key'])), preset, state, ''),
+                                    tags=('odd' if count % 2 else 'even',))
+            self.client_states[c['key']] = info
+            self.client_switches[c['key']] = ToggleSwitch(self.client_tree, lambda k=c['key']: self.toggle_client(k))
+            count += 1
+        keep = [k for k in selected if self.client_tree.exists(k)]
+        if keep:
+            self.client_tree.selection_set(keep)
+        elif self.client_tree.exists(self.last_client):
+            self.client_tree.selection_set(self.last_client)
+        elif self.client_tree.get_children() and not self.client_dirty:
+            self.client_tree.selection_set(self.client_tree.get_children()[0])
+        self.status_var.set(f'显示 {count} 个客户端 · 完整目录可在下方配置中查看')
+        self.schedule_client_switches()
+
+    @staticmethod
+    def client_rules_on(info):
+        return bool(info['written'] or info['legacy'] or info.get('rules_active'))
+
+    def schedule_client_switches(self):
+        if self._switch_position_job:
+            return
+        self._switch_position_job = self.root.after_idle(self.position_client_switches)
+
+    def position_client_switches(self):
+        self._switch_position_job = None
+        tree = getattr(self, 'client_tree', None)
+        if self.page != 'clients' or not tree or not tree.winfo_exists():
+            return
+        selected = set(tree.selection())
+        for key, switch in self.client_switches.items():
+            if not switch.winfo_exists():
+                continue
+            rect = tree.bbox(key, '开关') if tree.exists(key) else ()
+            if not rect:
+                switch.place_forget()
+                continue
+            x, y, width, height = rect
+            if y < 0 or y + height > tree.winfo_height():
+                switch.place_forget()
+                continue
+            info = self.client_states[key]
+            tags = tree.item(key, 'tags')
+            background = '#2d4262' if key in selected else '#151f2e' if 'odd' in tags else FIELD
+            switch.set_state(self.client_rules_on(info), pending=self._busy_client == key,
+                             enabled=not self.busy and (info['detected'] or self.client_rules_on(info)),
+                             background=background)
+            switch.place(x=x + (width - 54) // 2, y=y + (height - 30) // 2, width=54, height=30)
+            tk.Misc.lift(switch)
+
+    def toggle_client(self, key):
+        if self.busy:
+            self.status_var.set('当前操作处理中，请稍候')
+            return
+        if not self.guard():
+            return
+        try:
+            info = self.ws.inspect(key)
+            enabled = not self.client_rules_on(info)
+            if enabled and not info['detected']:
+                raise ValueError(self.ws.client(key)['name'] + '：未找到配置目录，请先选择目录')
+            self.client_tree.selection_set(key)
+            self.load_client()
+            name = self.ws.client(key)['name']
+            self._busy_client = key
+            self.run(('正在破甲：' if enabled else '正在还原：') + name,
+                     lambda: self.ws.set_rules_enabled(key, enabled))
+        except Exception as ex:
+            self._busy_client = None
+            self.refresh_clients()
+            self.error(ex)
+
+    def poll_client_states(self):
+        try:
+            if self.page == 'clients' and not self.busy:
+                for key in list(self.client_states):
+                    try:
+                        info = self.ws.inspect(key)
+                        self.client_states[key] = info
+                        values = list(self.client_tree.item(key, 'values'))
+                        values[3] = '已写入 · 待核实加载' if info['written'] else '有变更，待应用' if info['needs_apply'] else '原包规则已存在' if info['legacy'] else '可以配置' if info['detected'] else '未找到目录'
+                        self.client_tree.item(key, values=values)
+                    except (OSError, ValueError):
+                        pass
+                self.schedule_client_switches()
+        finally:
+            self._client_refresh_id = self.root.after(1800, self.poll_client_states)
+
+    def mark_client_dirty(self, *_):
+        if not self._loading_client and self._client_values is not None:
+            values = (self.client_path.get(), self.client_preset.get(), self.client_variables.get())
+            self.client_dirty = values != self._client_values
 
     def load_client(self, _=None):
         try:
             key = self.selected_client()
-            setting = self.ws.settings["clients"].get(key, {})
-            self.client_path.set(setting.get("root", ""))
-            choice = next((n for n, k in self.preset_choices.items() if k == setting.get("preset", "")), "原包规则")
+            if key != self.last_client and self.client_dirty:
+                old = self.last_client
+                self.client_tree.selection_set(old) if self.client_tree.exists(old) else None
+                if not self.guard():
+                    return
+                if self.client_tree.exists(key):
+                    self.client_tree.selection_set(key)
+            if key == self.last_client and self.client_dirty:
+                return
+            self.last_client = key
+            self._loading_client = True
+            setting = self.ws.settings['clients'].get(key, {})
+            self.client_path.set(setting.get('root', '') or str(self.ws.root(key)))
+            choice = next((n for n, k in self.preset_choices.items() if k == setting.get('preset', '')), '原包规则')
             self.client_preset.set(choice)
-            self.client_variables.set(json.dumps(setting.get("variables", {}), ensure_ascii=False))
+            self.client_variables.set(json.dumps(setting.get('variables', {}), ensure_ascii=False))
+            self._client_values = (self.client_path.get(), self.client_preset.get(), self.client_variables.get())
+            self.client_dirty = False
+            self.client_detail_title.configure(text=self.ws.client(key)['name'] + '  ·  配置')
         except ValueError:
             pass
+        finally:
+            self._loading_client = False
 
     def choose_root(self):
         path = filedialog.askdirectory(parent=self.root, title="选择客户端配置目录")
@@ -314,9 +504,11 @@ class Workbench:
 
     def save_client(self):
         try:
-            key = self.selected_client()
+            key = self.last_client
             self.ws.configure(key, root=self.client_path.get(), preset=self.preset_choices[self.client_preset.get()],
                               variables=json.loads(self.client_variables.get()))
+            self.client_dirty = False
+            self._client_values = (self.client_path.get(), self.client_preset.get(), self.client_variables.get())
             self.refresh_clients(); self.status_var.set("配置已保存；点击预览并应用可检查实际修改")
             return True
         except Exception as ex:
@@ -331,7 +523,7 @@ class Workbench:
         if not self.save_client():
             return
         try:
-            key = self.selected_client()
+            key = self.last_client
             self.confirm_changes(self.ws.plan(key), self.ws.client(key)["name"] + " 预设 / 规则")
         except Exception as ex:
             self.error(ex)
@@ -407,13 +599,13 @@ class Workbench:
                 self.error(ex)
 
     def library_page(self):
-        self.label(self.content, "组合预设" if self.page == "presets" else "词库", 17).pack(anchor="w")
-        self.label(self.content, "词条可组合、术语可复用；原包资料可搜索与另存。{{变量名}} 在生成时填写。", 9, True).pack(anchor="w", pady=6)
+        self.heading("组合预设" if self.page == "presets" else "词库", "把常用表达整理成词条，让每次交付都有自己的标准。")
         tools = self.row(self.content)
         self.query = tk.StringVar(); self.category = tk.StringVar(value="全部分类")
         self.record_kind = tk.StringVar(value="组合预设" if self.page == "presets" else "全部类型")
         self.resources_var = tk.BooleanVar(value=False)
-        ttk.Entry(tools, textvariable=self.query, width=24).pack(side="left", fill="x", expand=True, padx=(0, 6))
+        self.search_entry = ttk.Entry(tools, textvariable=self.query, width=24)
+        self.search_entry.pack(side="left", fill="x", expand=True, padx=(0, 8))
         categories = sorted({r["category"] for r in self.library.list()})
         ttk.Combobox(tools, textvariable=self.category, values=["全部分类"] + categories, state="readonly", width=13).pack(side="left", padx=4)
         ttk.Combobox(tools, textvariable=self.record_kind, values=["全部类型"] + list(KINDS.values()), state="readonly", width=11).pack(side="left", padx=4)
@@ -425,17 +617,17 @@ class Workbench:
             self.button(tools, text, fn, width=94, key=text)
         panes = tk.PanedWindow(self.content, orient="horizontal", bg=BG, sashwidth=8, bd=0)
         panes.pack(fill="both", expand=True, pady=6)
-        left = tk.Frame(panes, bg=BG); right_shell = tk.Frame(panes, bg=BG)
-        panes.add(left, minsize=220, width=260); panes.add(right_shell, minsize=390)
-        self.editor_canvas = tk.Canvas(right_shell, bg=BG, highlightthickness=0)
+        left = tk.Frame(panes, bg=BG); right_shell = tk.Frame(panes, bg=CARD, padx=14, pady=12)
+        panes.add(left, minsize=180, width=250); panes.add(right_shell, minsize=360)
+        self.editor_canvas = tk.Canvas(right_shell, bg=CARD, highlightthickness=0)
         scrollbar = ttk.Scrollbar(right_shell, command=self.editor_canvas.yview)
         self.editor_canvas.configure(yscrollcommand=scrollbar.set)
         scrollbar.pack(side='right', fill='y'); self.editor_canvas.pack(fill='both', expand=True)
-        right = tk.Frame(self.editor_canvas, bg=BG)
+        right = tk.Frame(self.editor_canvas, bg=CARD)
         window = self.editor_canvas.create_window(0, 0, anchor='nw', window=right)
         right.bind('<Configure>', lambda _: self.editor_canvas.configure(scrollregion=self.editor_canvas.bbox('all')))
         self.editor_canvas.bind('<Configure>', lambda e: self.editor_canvas.itemconfigure(window, width=e.width))
-        self.record_tree = self.tree(left, ("名称", "类型"), (170, 75))
+        self.record_tree = self.tree(left, ("名称", "类型"), (170, 65))
         self.record_tree.bind("<<TreeviewSelect>>", self.select_record)
         metadata = self.row(right)
         self.fields = {}
@@ -449,11 +641,16 @@ class Workbench:
             v = tk.StringVar(); self.fields[key] = v
             ttk.Entry(metadata, textvariable=v, width=18).pack(side="left", fill="x", expand=True, padx=(0, 7))
         self.label(right, "标签、范围用逗号分隔；范围留空为通用。客户端填写 codex / claude 等 ID。", 8, True).pack(anchor="w")
-        metadata = self.row(right)
-        for key, label in [("source", "来源"), ("license", "许可"), ("author", "作者")]:
-            self.label(metadata, label, muted=True).pack(side="left", padx=(0, 4))
+        self.details_toggle = self.row(right)
+        self.details_open = False
+        self.details_button = self.button(self.details_toggle, '来源与作者  ＋', self.toggle_record_details, width=142)
+        self.source_metadata = tk.Frame(right, bg=CARD)
+        for key, label in [('source', '来源'), ('license', '许可'), ('author', '作者')]:
+            metadata = self.row(self.source_metadata)
+            self.label(metadata, label, 9, True).pack(side='left', padx=(0, 8))
             v = tk.StringVar(); self.fields[key] = v
-            ttk.Entry(metadata, textvariable=v, width=10).pack(side="left", fill="x", expand=True, padx=(0, 6))
+            ttk.Entry(metadata, textvariable=v).pack(side='left', fill='x', expand=True)
+        self.label(right, '正文', 11).pack(anchor='w', pady=(7, 3))
         self.body_editor = self.text(right, height=7)
         self.body_editor.bind("<<Modified>>", self.mark_dirty)
         self.composition_frame = tk.Frame(right, bg=BG)
@@ -469,9 +666,10 @@ class Workbench:
         self.button(controls, "↓", lambda: self.move_item(1), width=36)
         self.button(controls, "移除", self.remove_item, width=60)
         row = self.row(right)
-        self.label(row, "变量 JSON", muted=True).pack(side="left", padx=(0, 7))
+        self.label(row, "变量", muted=True).pack(side="left", padx=(0, 7))
+        self.button(row, '填写变量', self.edit_variables, width=88)
         self.fields["variables"] = tk.StringVar(value="{}")
-        ttk.Entry(row, textvariable=self.fields["variables"]).pack(fill="x", expand=True)
+        ttk.Entry(row, textvariable=self.fields["variables"], width=16).pack(side="left", fill="x", expand=True)
         row = self.row(right)
         for text, fn, primary, w in [("保存", self.save_record, True, 56), ("另存副本", self.clone_record, False, 76),
                                      ("生成预览", self.preview_record, False, 76), ("编辑历史", self.record_history, False, 76),
@@ -489,6 +687,58 @@ class Workbench:
         if children:
             self.record_tree.selection_set(children[0])
 
+    def toggle_record_details(self):
+        self.details_open = not self.details_open
+        if self.details_open:
+            self.source_metadata.pack(fill='x', after=self.details_toggle)
+        else:
+            self.source_metadata.pack_forget()
+        self.details_button.itemconfigure(self.details_button.caption, text='来源与作者  −' if self.details_open else '来源与作者  ＋')
+
+    def edit_variables(self):
+        import re
+        if not self.editor_record:
+            return
+        try:
+            data = self.editor_data()
+            names, seen = set(), set()
+            defaults = {}
+            def collect(record):
+                if record.get('id') in seen:
+                    return
+                seen.add(record.get('id'))
+                for key in record.get('items', []):
+                    collect(self.library.get(key))
+                names.update(re.findall(r'\{\{\s*([\w.-]+)\s*\}\}', record['body']))
+                defaults.update(record.get('variables', {}))
+            collect(data)
+            if not names:
+                self.dialog('填写变量', '正文里使用 {{变量名}}，就可以在这里逐项填写。'); return
+            win = tk.Toplevel(self.root); win.title('填写预设变量'); win.configure(bg=BG)
+            win.geometry('510x440'); win.transient(self.root); win.grab_set()
+            shell = tk.Frame(win, bg=BG, padx=22, pady=18); shell.pack(fill='both', expand=True)
+            self.label(shell, '填写预设变量', 17).pack(anchor='w', pady=(0, 10))
+            canvas = tk.Canvas(shell, bg=BG, highlightthickness=0)
+            canvas.pack(fill='both', expand=True)
+            fields = tk.Frame(canvas, bg=BG)
+            window = canvas.create_window(0, 0, anchor='nw', window=fields)
+            canvas.bind('<Configure>', lambda e: canvas.itemconfigure(window, width=e.width))
+            fields.bind('<Configure>', lambda e: canvas.configure(scrollregion=canvas.bbox('all')))
+            sb = ttk.Scrollbar(shell, command=canvas.yview); canvas.configure(yscrollcommand=sb.set)
+            sb.place(relx=1, rely=.14, relheight=.72, anchor='ne')
+            entries = {}
+            for name in sorted(names):
+                self.label(fields, name, 10, True).pack(anchor='w', pady=(8, 4))
+                v = tk.StringVar(value=defaults.get(name, '')); entries[name] = v
+                ttk.Entry(fields, textvariable=v).pack(fill='x')
+            def save():
+                defaults.update({k: v.get() for k, v in entries.items()})
+                self.fields['variables'].set(json.dumps(defaults, ensure_ascii=False))
+                win.destroy()
+            self.button(self.row(shell), '保存变量', save, True)
+        except Exception as ex:
+            self.error(ex)
+
     def _dirty(self):
         if self.editor_record is not None:
             self.dirty = True
@@ -502,9 +752,13 @@ class Workbench:
         kind = next((k for k, v in KINDS.items() if v == self.record_kind.get()), "")
         rows = self.library.list(query=self.query.get(), category="" if self.category.get() == "全部分类" else self.category.get(),
                                  kind=kind, resources=self.resources_var.get())
-        for r in rows:
-            self.record_tree.insert("", "end", iid=r["id"], values=(r["name"], KINDS[r["kind"]]))
-        self.status_var.set(f"找到 {len(rows)} 条 · 支持名称、正文与标签联合搜索")
+        selected = self.editor_record.get('id') if self.editor_record else None
+        for i, r in enumerate(rows):
+            self.record_tree.insert('', 'end', iid=r['id'], values=(r['name'], KINDS[r['kind']]), tags=('odd' if i % 2 else 'even',))
+        if selected and self.record_tree.exists(selected):
+            self.record_tree.selection_set(selected)
+            self.record_tree.see(selected)
+        self.status_var.set(f"找到 {len(rows)} 条" + (' · ⌘F 搜索，⌘S 保存当前词条' if not self.dirty else ' · 当前编辑尚未保存'))
 
     def select_record(self, _=None):
         selected = self.record_tree.selection()
@@ -727,111 +981,8 @@ class Workbench:
         button = self.buttons['导出']
         menu.tk_popup(button.winfo_rootx(), button.winfo_rooty() + 36)
 
-    def extensions_page(self):
-        self.label(self.content, "技能与 MCP", 17).pack(anchor="w")
-        self.label(self.content, "技能仅复制文件；MCP 仅合并配置。预览后写入，操作会记录到备份批次。", 9, True).pack(anchor="w", pady=7)
-        row = self.row(self.content)
-        self.extension_target = tk.StringVar(value="claude")
-        self.label(row, "目标客户端", muted=True).pack(side="left", padx=(0, 9))
-        ttk.Combobox(row, textvariable=self.extension_target, values=[c["key"] for c in self.ws.clients], state="readonly").pack(side="left")
-        self.button(row, "导入技能目录", self.import_skill, width=130)
-        self.button(row, "预览同步技能", self.sync_skill, True, width=130)
-        self.skills_data = self.ws.skills()
-        self.skill_tree = self.tree(self.content, ("技能", "来源", "位置"), (150, 100, 360), height=6)
-        for i, s in enumerate(self.skills_data):
-            self.skill_tree.insert("", "end", iid=str(i), values=(s["name"], s["source"], s["path"]))
-        self.skill_tree.bind("<Double-1>", lambda _: self.view_skill())
-        self.label(self.content, "MCP 配置 JSON · 支持 claude / gemini / qwen / cursor", 11).pack(anchor="w", pady=(12, 3))
-        self.mcp_text = self.text(self.content, height=5)
-        draft = self.ws.home / 'mcp-draft.json'
-        self.mcp_text.insert('1.0', draft.read_text(encoding='utf-8') if draft.is_file() else '{\n  "mcpServers": {}\n}')
-        self.mcp_text.edit_modified(False)
-        def edited(_=None):
-            if self.mcp_text.edit_modified():
-                self.mcp_dirty = True
-                self.mcp_text.edit_modified(False)
-        self.mcp_text.bind('<<Modified>>', edited)
-        self.mcp_dirty = False
-        row = self.row(self.content)
-        self.button(row, "读取当前配置", self.read_mcp, width=130)
-        self.button(row, "导入 JSON", self.import_mcp)
-        self.button(row, "保存草稿", self.save_mcp_draft)
-        self.button(row, "预览合并 MCP", self.sync_mcp, True, width=130)
-
-    def save_mcp_draft(self):
-        try:
-            from pojia_workspace import atomic
-            text = self.mcp_text.get('1.0', 'end-1c')
-            json.loads(text)
-            atomic(self.ws.home / 'mcp-draft.json', text.encode('utf-8'))
-            self.mcp_dirty = False
-            self.status_var.set('MCP 草稿已保存到本机数据目录')
-            return True
-        except Exception as ex:
-            self.error(ex); return False
-
-    def view_skill(self):
-        selected = self.skill_tree.selection()
-        if selected:
-            skill = self.skills_data[int(selected[0])]
-            self.dialog(skill['name'], skill['source'] + '\n\n' + skill['body'])
-
-    def import_skill(self):
-        path = filedialog.askdirectory(parent=self.root, title="选择包含 SKILL.md 的目录")
-        if path:
-            try:
-                self.ws.import_skill(path); self.show("extensions")
-            except Exception as ex:
-                self.error(ex)
-
-    def sync_skill(self):
-        try:
-            selected = self.skill_tree.selection()
-            if not selected:
-                raise ValueError("先选择技能，可双击查看内容")
-            skill = self.skills_data[int(selected[0])]
-            self.confirm_changes(self.ws.skill_plan(self.extension_target.get(), skill), "技能同步 · " + skill['name'], 'skill')
-        except Exception as ex:
-            self.error(ex)
-
-    def mcp_path(self):
-        key = self.extension_target.get()
-        if key not in MCP_FILES:
-            raise ValueError("此客户端尚未适配 MCP JSON")
-        return (self.ws.root(key).parent if key == 'claude' else self.ws.root(key)) / MCP_FILES[key]
-
-    def read_mcp(self):
-        try:
-            path = self.mcp_path()
-            obj = json.loads(path.read_text()) if path.is_file() else {"mcpServers": {}}
-            # Keep secrets out of this convenience read; merging still preserves the real values.
-            obj = redacted({"mcpServers": obj.get("mcpServers", {})})
-            self.mcp_text.delete('1.0', 'end'); self.mcp_text.insert('1.0', json.dumps(obj, ensure_ascii=False, indent=2))
-            self.status_var.set("当前 MCP 已脱敏显示；请勿把 [已隐藏] 占位符直接同步回去")
-        except Exception as ex:
-            self.error(ex)
-
-    def import_mcp(self):
-        path = filedialog.askopenfilename(parent=self.root, filetypes=[("JSON", "*.json")])
-        if path:
-            try:
-                text = Path(path).read_text(encoding='utf-8-sig'); json.loads(text)
-                self.mcp_text.delete('1.0', 'end'); self.mcp_text.insert('1.0', text)
-            except Exception as ex:
-                self.error(ex)
-
-    def sync_mcp(self):
-        try:
-            text = self.mcp_text.get('1.0', 'end-1c')
-            if "[已隐藏]" in text:
-                raise ValueError("配置含脱敏占位符，请仅提交实际需要新增或修改的服务")
-            self.confirm_changes(self.ws.mcp_plan(self.extension_target.get(), text), "MCP 配置合并", 'mcp')
-        except Exception as ex:
-            self.error(ex)
-
     def backups_page(self):
-        self.label(self.content, "备份与诊断", 17).pack(anchor="w")
-        self.label(self.content, "每次写入记录前后哈希。还原时检测后续编辑和备份损坏，冲突文件保留。", 9, True).pack(anchor="w", pady=7)
+        self.heading("备份与诊断", "每次修改都有记录，检查备份后再还原。")
         self.backup_tree = self.tree(self.content, ("时间", "客户端", "操作", "状态", "文件"), (175, 110, 150, 110, 65))
         row = self.row(self.content)
         for label, fn in [("查看 / 体检", self.view_backup), ("还原选中批次", self.restore_batch),

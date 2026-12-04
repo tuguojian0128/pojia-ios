@@ -398,6 +398,44 @@ class WorkspaceTests(unittest.TestCase):
             self.ws.legacy_restore('claude')
             self.assertEqual(dest.read_bytes(), b'ORIGINAL\n')
 
+    def test_independent_switch_controls_only_selected_client_rules(self):
+        for key in ['claude', 'codex']:
+            self.ws.configure(key, preset='preset.debug')
+            self.ws.set_rules_enabled(key, True)
+        self.ws.apply(self.ws.mcp_plan('claude', '{"mcpServers":{"a":{"command":"node"}}}'), kind='mcp')
+        self.ws.set_rules_enabled('claude', False)
+        self.assertFalse((self.ws.root('claude')/'CLAUDE.md').exists())
+        self.assertTrue(self.ws.inspect('codex')['written'])
+        self.assertTrue((self.ws.root('claude').parent/'.claude.json').is_file())
+
+    def test_independent_switch_can_restore_verified_legacy_rules(self):
+        state = self.base/'legacy-state'; state.mkdir()
+        with patch.object(engine, 'STATE_DIR', state):
+            root = self.ws.root('workbuddy')
+            engine.inject(self.ws.client('workbuddy'), root_override=str(root))
+            self.assertTrue(self.ws.inspect('workbuddy')['legacy'])
+            result = self.ws.set_rules_enabled('workbuddy', False)
+            self.assertTrue(result['ok'])
+            self.assertFalse((root/'rules/01-core.md').exists())
+            self.assertFalse(self.ws.inspect('workbuddy')['legacy'])
+
+    def test_switch_conflict_retains_installed_state_and_user_edit(self):
+        self.ws.configure('claude', preset='preset.debug')
+        self.ws.set_rules_enabled('claude', True)
+        p = self.ws.root('claude')/'CLAUDE.md'
+        p.write_text(p.read_text()+'\nUSER EDIT')
+        with self.assertRaisesRegex(ValueError, '发生修改'):
+            self.ws.set_rules_enabled('claude', False)
+        self.assertIn('USER EDIT', p.read_text())
+        self.assertTrue(self.ws.inspect('claude')['rules_active'])
+
+    def test_single_client_restore_rejects_mixed_batch(self):
+        changes = [self.ws.change(key, 'file.txt', b'test') for key in ['codex', 'claude']]
+        self.ws.apply(changes)
+        with self.assertRaisesRegex(ValueError, '跨客户端'):
+            self.ws.restore_client('claude')
+        self.assertTrue(all((self.ws.root(key)/'file.txt').exists() for key in ['codex','claude']))
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

@@ -394,19 +394,43 @@ class Workspace:
                 json_write(folder / "manifest.json", m)
             return {"ok": True, "changed": changed, "message": f"已还原 {changed} 个文件"}
 
-    def restore_client(self, key):
+    def restore_client(self, key, kinds=None):
         batches = [m for m in self.ledger() if m["status"] in {"applied", "partial", "rollback-conflict", "applying"}
                    and m.get('kind') != 'legacy-restore'
+                   and (kinds is None or m.get('kind', 'rules') in kinds)
                    and any(r["client"] == key and not r["restored"] for r in m["records"])]
+        if any(any(r['client'] != key and not r['restored'] for r in m['records']) for m in batches):
+            raise ValueError('此客户端含跨客户端批次，请在备份页查看该批次，避免影响其他客户端')
         count = 0
         for m in batches:
             # Mixed batches are restored only as a whole, never splitting their atomic intent.
             count += self.restore(m["id"])["changed"]
         if not batches:
             c = self.client(key)
-            if self.engine.read_state(key):
+            if self.engine.read_state(key) and kinds is None:
                 raise ValueError("发现旧版还原记录，请在备份页选择“旧版还原”，先检查旧备份")
         return {"ok": True, "changed": count, "message": f"已还原 {count} 个文件"}
+
+    def set_rules_enabled(self, key, enabled):
+        """Apply or restore only this client's rules; extensions are separate."""
+        self.client(key)
+        if enabled:
+            changes = self.plan(key)
+            if not changes:
+                raise ValueError('没有可写入的规则，请先选择预设')
+            result = self.apply(changes, '独立开关破甲 · ' + key)
+            if not self.inspect(key)['written']:
+                raise ValueError('写入后检测不一致，请查看详细检测')
+        else:
+            result = self.restore_client(key, kinds={'rules'})
+            if self.engine.read_state(key):
+                # Same verified migration as the legacy restore page, scoped to this client.
+                legacy = self.legacy_restore(key)
+                result['changed'] += legacy['changed']
+            if self.inspect(key)['legacy']:
+                raise ValueError('仍检测到旧版规则，但缺少可验证的还原记录；请在备份页检查')
+        result['message'] = self.client(key)['name'] + (' 破甲完成' if enabled else ' 已还原') + f"（{result['changed']} 个文件）"
+        return result
 
     def backup_health(self, batch):
         folder = self.transactions / batch["id"]
@@ -452,6 +476,7 @@ class Workspace:
                 "files": checks, "loaded": loaded, "tested": "未进行模型效果测试",
                 "preset_error": preset_error,
                 "needs_apply": bool(relevant) and not written,
+                "rules_active": any(r['after'] is not None and Path(r['path']).is_file() for r in relevant),
                 "preset": self.settings["clients"].get(key, {}).get("preset", ""),
                 "backup_ok": all(x["ok"] for m in active for x in self.backup_health(m)
                                  if any(r["client"] == key for r in m["records"]))}
