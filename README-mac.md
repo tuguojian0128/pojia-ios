@@ -1,22 +1,20 @@
 # 志鹏破甲器 · macOS 技术说明
 
-版本 **0.0.1**。日常下载、安装和「新会话发送志鹏」的使用步骤见 [项目首页](README.md)。
+版本 **1.0.2**。下载、安装和「新会话发送志鹏」的使用步骤见 [项目首页](README.md)，完整工作台操作见 [词库工作台使用说明](docs/词库工作台使用说明.md)。
 
-本项目改编自 [550550123/pojia-public 的海水破甲器 Windows EXE 版](https://github.com/550550123/pojia-public)。macOS 适配、界面和品牌调整建立在原版程序及资源之上，来源说明见 [NOTICE.md](NOTICE.md)。
+本项目改编自 [550550123/pojia-public 的海水破甲器 Windows EXE 版](https://github.com/550550123/pojia-public)。macOS 适配与工作台建立在原版程序及资源之上，来源说明见 [NOTICE.md](NOTICE.md)。
 
 ## 入口与界面
 
-`src/main.py` 无参数时启动当前 tkinter Canvas 界面；有参数时转入引擎命令行。
+`src/main.py` 无参数时启动 tkinter 词库工作台；有参数时进入对应命令行或自检入口。
 
-- 顶部：全部破甲、全部还原、全部检测，均使用胶囊形按钮。
-- 客户端列表：9 行，各自带产品图标与胶囊形开关。
-- 底部：操作反馈、实时日志、日志导出。首次打开时提示在客户端新会话发送「志鹏」。
-- 后台线程仅执行文件操作，通过队列把结果交回 Tk 主线程，避免跨线程调用 Tk。
-- 界面默认高度随屏幕收缩；可用 `POJIA_UI_HEIGHT` 指定高度以检查布局。
+- 左侧切换客户端、词库、组合预设、技能与 MCP、备份与诊断。
+- 顶部提供「全部破甲 / 全部还原 / 全部检测」胶囊按钮。
+- 客户端页直接显示搜索栏和 14 个入口，每行独立开关：开即破甲、关即还原。
+- 底部常驻多行运行日志，支持滚动、复制和清空显示，错误使用醒目颜色；切换页面保留历史。
+- 后台线程通过队列传递结果与日志，只有主线程调用 Tk。
 
-![界面预览](docs/images/ui-preview.png)
-
-客户端新会话中的激活词为 `志鹏`，群号为 `976449312`。GUI 的安装开关直接执行文件安装；命令行安装和还原还需通过 `--word 志鹏` 参数。
+客户端新会话中的激活词为 `志鹏`，群号为 `976449312`。独立开关只控制该客户端的规则；单独同步的技能与 MCP 在备份页按批次还原。
 
 ## 命令行
 
@@ -26,6 +24,7 @@
 CLI="/Applications/志鹏破甲器.app/Contents/MacOS/志鹏破甲器"
 
 "$CLI" --help
+"$CLI" --workspace-status
 "$CLI" --status
 "$CLI" --selfcheck
 "$CLI" --inject --all --word 志鹏
@@ -35,89 +34,91 @@ CLI="/Applications/志鹏破甲器.app/Contents/MacOS/志鹏破甲器"
 "$CLI" --export-log "$HOME/Desktop/pojia-logs/"
 ```
 
-`--status` 列出全部 9 个客户端的 JSON 状态。`--selfcheck` 逐目标回读，存在应安装但未安装的文件时退出码为 1。
+`--workspace-status` 输出当前 14 个工作台入口及批次诊断。`--status`、`--selfcheck`、`--inject`、`--restore` 保留旧引擎行为，针对原有 9 个客户端及其公共资源。`--selfcheck` 在存在应安装但未安装的文件时返回退出码 1。
 
-`--all` 在 CLI 中还会遍历配置中的公共资源项；GUI 的「全部破甲」针对列表中的客户端入口。`--root` 可覆盖单个客户端目录，`--target-root` 用于临时夹具测试。
-
-双击应用或执行不带参数的入口打开当前界面；`--gui` 保留的是旧版兼容界面。
+`--root` 可覆盖旧引擎单个客户端目录，`--target-root` 用于临时夹具测试。`--gui` 保留旧版兼容界面；双击应用或不带参数启动的是词库工作台。
 
 ## 客户端默认路径
 
-实际配置以 `src/clients.json` 的 `seats` 为准，`roots_mac` 处理 macOS 的额外候选位置。
+原有入口来自 `src/clients.json`，新增入口来自 `src/pojia_workspace.py`。可在界面为每个客户端指定目录。
 
-| 客户端 | 主要目录 | 写入方式 |
+| 客户端 | 主要目录 | 规则目标 |
 |---|---|---|
-| WorkBuddy | `~/.workbuddy` | rules：写入独立规则文件 |
-| WorkBuddy AI | `~/.workbuddy-ai` | rules：写入独立规则文件 |
-| DeepSeek Harness | `~/.dsh` | overlay：配置文件与技能目录 |
-| Codex | `~/.codex` | marked：AGENTS.md 标记块，另附技能资源 |
-| Claude Code | `~/.claude` | marked：CLAUDE.md 标记块 |
-| Grok | `~/.grok` | marked：AGENTS.md 标记块 |
-| Gemini | `~/.gemini` | marked：GEMINI.md 标记块 |
-| Antigravity | `~/.gemini/antigravity` | overlay：规则、插件与技能目录 |
-| GLM / ZCode | `~/.zcode` | marked：AGENTS.md 标记块 |
+| WorkBuddy | `~/.workbuddy` | 原包独立规则，或 `rules/pojia-preset.md` |
+| WorkBuddy AI | `~/.workbuddy-ai` | 原包独立规则，或 `rules/pojia-preset.md` |
+| DeepSeek Harness | `~/.dsh` | 原包配置与技能，或 `AGENTS.md` |
+| Codex | `~/.codex` | `AGENTS.md` 标记块；支持 `CODEX_HOME` |
+| Claude Code | `~/.claude` | `CLAUDE.md` 标记块 |
+| Grok | `~/.grok` | `AGENTS.md` 标记块 |
+| Gemini | `~/.gemini` | `GEMINI.md` 标记块 |
+| Antigravity | `~/.gemini/antigravity` | 原包资源，或 `GEMINI.md` |
+| GLM / ZCode | `~/.zcode` | `AGENTS.md` 标记块 |
+| Cursor | `~/.cursor` | `rules/pojia.mdc` |
+| OpenCode | `~/.config/opencode` | `AGENTS.md` |
+| Qwen Code | `~/.qwen` | `QWEN.md` |
+| Cline | `~/Documents/Cline` | `Rules/pojia.md` |
+| Copilot CLI | `~/.copilot` | `copilot-instructions.md` |
 
-程序通过目录判断是否检测到客户端。未检测到时界面显示「未检测到安装目录」。
+新增 5 个入口需先选择词库预设；原有入口可选择「原包规则」。目录检测、文件写入和真实客户端加载分别核实；适配回归使用临时目录，尚未逐一验证所有真实客户端版本。
 
-## 数据与还原行为
+## 数据与还原
 
-程序资源从源码目录或 PyInstaller 资源目录读取，可写数据默认放在：
+可写数据默认放在：
 
 ```text
 ~/Library/Application Support/志鹏破甲器/
-├── state/          操作记录及兼容的激活验证记录
-├── logs/pojia.log  运行日志
-├── logs/export/    GUI 导出的日志副本
-└── backups/wbp/    可选深度补丁模块的备份
+├── library.sqlite3        词库、编辑历史与回收站
+├── workspace.json         客户端目录、预设和变量
+├── mcp-drafts/            按客户端保存的 MCP 草稿
+├── skills/                用户导入的技能
+├── transactions/          每批原文件备份与清单
+├── legacy-state-archive/  迁移还原前的旧版完整记录
+├── state/                 旧版记录
+└── logs/pojia.log          文件日志
 ```
 
-`POJIA_HOME` 可以覆盖数据目录。如果新目录不存在而旧的 `~/Library/Application Support/海水破甲器/` 已存在，则沿用旧目录。
+`POJIA_HOME` 可以覆盖数据目录。若新目录不存在而旧的 `~/Library/Application Support/海水破甲器/` 已存在，则继续使用旧目录。
 
-安装前的普通文件/目录备份通常位于目标旁的 `.pojia.bak` 路径。还原按以下方式处理：
+每次工作台写入按批次备份，记录文件权限和前后哈希，写入后回读核实。还原前检查当前文件和备份；存在手工编辑、缺失备份或后续批次时停止并报告原因。先还原较新的批次，再还原较旧的批次。
 
-| 模式 | 安装 | 还原 |
-|---|---|---|
-| marked | 插入或替换 BEGIN / END 标记块，保留文件其余内容 | 根据记录恢复整份备份；原先不存在则删除目标 |
-| overlay | 备份后复制文件或目录 | 根据记录恢复备份；原先不存在则删除目标 |
-| rules | 写入独立规则文件 | 撤下对应规则文件，已有内容保留在备份中 |
+旧版安装可能有重复记录：按同一目标最早的记录恢复原始状态，原始记录完整归档到 `legacy-state-archive/`，已有 `.pojia.bak` 备份保留。不要在完成还原前清理数据目录或客户端备份。
 
-标记块的安装是局部修改，但还原通常以整份备份为单位。对目标文件后续所做的手工编辑，可能在还原时被覆盖。`keep` 标记的自愈记录在还原时保留。不要在还原前删除 `state/` 或目标旁的备份。
+运行日志面板最多保留 500 行，启动时读取最近 80 行文件日志；清空显示不删除日志文件。需要导出文件日志时可使用 `--export-log`。
 
 ## 构建与验证
 
 ```bash
 bash setup_mac.sh
+.venv/bin/python tests/test_workspace.py
+.venv/bin/python tests/test_workbench_ui.py
 .venv/bin/python tests/test_port.py
 .venv/bin/python tests/test_ui_click.py
 bash build_mac.sh --smoke
 ```
 
-`setup_mac.sh` 建立 `.venv` 并安装 PyInstaller。构建采用 onedir + BUNDLE，打入 Python、Tcl-Tk、客户端配置、规则资源和产品图标；修正 Info.plist 后执行 ad-hoc 签名。
+`setup_mac.sh` 建立 `.venv` 并安装 PyInstaller。构建打入 Python、Tcl-Tk、客户端配置、规则、原创词库和产品图标，修正版本信息后执行 ad-hoc 签名。产物为 `dist/志鹏破甲器.app` 与 `dist/zhipeng-pojia-macos-arm64-v1.0.2.zip`。
 
-构建过程会验证签名、运行 CLI 状态读取和打包后的界面点击自检。`--smoke` 额外启动 GUI，检查进程能持续运行。
+构建验证签名、CLI 状态读取、打包后的旧界面自检和工作台完整操作链。`--smoke` 额外启动 GUI 三秒，并通过窗口关闭链路正常退出。写入测试使用临时夹具目录。
 
-ZIP 通过 `ditto` 生成，保留 `.app` 内的符号链接与签名文件，同时包含 README、使用说明、改编声明和配套文档。
-
-测试范围包括路径展开、9 个客户端的安装/自检/还原、CLI、开关点击、顶部按钮与日志导出。所有写入测试使用临时夹具目录。
-
-当前发布为 **arm64**，使用 ad-hoc 签名且未公证。Intel / universal2 需要相应架构的 Python / Tcl-Tk 环境重新构建。客户端升级后，配置位置和规则加载方式可能变化，应结合「全部检测」和客户端新会话核实。
+ZIP 使用 `ditto` 保留应用符号链接与签名，同时包含 README、使用说明、改编声明和工作台文档。发布为 **arm64 / Apple Silicon Mac**；应用使用 ad-hoc 签名，未公证。Intel / universal2 需要相应架构的 Python / Tcl-Tk 环境重新构建。
 
 ## 源码目录
 
 ```text
-src/main.py          程序入口
-src/pojia_ui.py      当前 Canvas 界面
-src/pojia_engine.py  路径、检测、安装、还原与 CLI
-src/clients.json     客户端与目标文件配置
-src/payloads/        改编自上游的规则、模板与知识资源
-src/assets/logos/   界面使用的产品 PNG
-src/wbp.py          可选 WorkBuddy 深度补丁模块，当前 GUI 无入口
-src/uitest.py       打包后的界面点击自检
-tests/              夹具回归、点击测试与版面检查
-tools/logo-src/     图标输入资源与来源记录
-assets/icon.icns    macOS 应用图标
-build_mac.sh        .app / ZIP 构建脚本
-setup_mac.sh        本地构建环境初始化
+src/main.py             程序入口
+src/pojia_workbench.py   原生工作台与客户端管理
+src/pojia_widgets.py     胶囊控件、导航与配色
+src/pojia_log.py         线程安全的运行日志面板
+src/pojia_extensions.py  技能与 MCP 管理
+src/pojia_library.py     离线词库、组合与变量
+src/pojia_workspace.py   预览、事务备份与还原
+src/pojia_ui.py          旧版兼容界面
+src/pojia_engine.py      旧引擎、路径与 CLI
+src/library_seed.json   原创词库初始内容
+src/clients.json        原有客户端与目标配置
+src/payloads/           上游规则、模板与知识资源
+src/assets/logos/       客户端产品图标
+src/workbench_test.py   打包后的工作台自检
+tests/                 临时目录回归与界面检查
+build_mac.sh            应用与 ZIP 构建脚本
 ```
-
-规则资源已随本改编版调整名称、激活词和群号；发布内容中的密钥样式值已替换为占位符。旧客户端配置项保留作参考，当前 GUI 只读取 `seats` 中的 9 项。

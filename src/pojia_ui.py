@@ -32,7 +32,7 @@ import tkinter.font as tkfont
 from pathlib import Path
 
 APP_NAME = "志鹏破甲器"
-VER = "0.0.1"
+VER = "1.0.2"
 GROUP = "976449312"
 W, H = 430, 812
 

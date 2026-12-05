@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-志鹏破甲器 v0.0.1 · macOS 版 —— 本地化破甲软件（席位 · 去卡密/云依赖）
+志鹏破甲器 v1.0.2 · macOS 版 —— 本地化破甲软件（席位 · 去卡密/云依赖）
 
 Windows 原版：单文件 exe（PyInstaller + Python 3.14 + tkinter），路径全部写死
 %USERPROFILE% / %LOCALAPPDATA%，还原/销毁、进程释放依赖 taskkill。
@@ -31,7 +31,7 @@ from pathlib import Path
 
 APP_NAME = "志鹏破甲器"
 LEGACY_APP_NAME = "海水破甲器"
-APP_VER = "0.0.1"
+APP_VER = "1.0.2"
 ACTIVATION_WORD = "志鹏"
 ACTIVATION_MESSAGE = "志鹏已上线！QQ群号：976449312，群内免费分享持续更新~"
 GROUP = "976449312"

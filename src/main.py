@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""志鹏破甲器 v0.0.1 · macOS 入口。
+"""志鹏破甲器 v1.0.2 · macOS 入口。
 
 行为对齐 Windows 原版 exe：
-  · 双击 / 不带参数      → 打开图形界面（pojia_ui，三按钮 + 席位开关）
+  · 双击 / 不带参数      → 打开词库工作台（pojia_workbench）
   · 带参数（命令行）      → 走引擎 CLI（--status / --inject / --restore / ...）
 
 用法示例：
