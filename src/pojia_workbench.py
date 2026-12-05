@@ -332,7 +332,7 @@ class Workbench(ExtensionsPage):
         self.client_tree.bind('<<TreeviewSelect>>', lambda _: self.schedule_client_switches(), add='+')
         self.client_tree.bind('<Configure>', lambda _: self.schedule_client_switches(), add='+')
         self.client_tree.configure(show="tree headings")
-        self.client_tree.column('#0', width=40, minwidth=40, stretch=False)
+        self.client_tree.column('#0', width=54, minwidth=54, stretch=False)
         self.client_tree.heading('#0', text='')
         self.client_empty = tk.Frame(self.client_tree, bg=FIELD, padx=18, pady=14)
         self.label(self.client_empty, '没有匹配的客户端', 12).pack()
