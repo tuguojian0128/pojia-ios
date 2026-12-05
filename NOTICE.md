@@ -16,7 +16,7 @@
 
 ## 产品图标
 
-界面中的 WorkBuddy、DeepSeek、Codex、Claude、Grok、Gemini、Antigravity、ZCode 图标属于各自产品及权利人，仅用于标识所对应的客户端。图标的逐项输入资源与来源记录见 [产品图标来源](tools/logo-src/official/README.md)。
+界面中的 WorkBuddy、DeepSeek、Codex、Claude、Grok、Gemini、Antigravity、ZCode、Cursor、OpenCode、Qwen Code、Cline、GitHub Copilot 图标属于各自产品及权利人，仅用于标识所对应的客户端。图标的逐项输入资源与来源记录见 [产品图标来源](tools/logo-src/official/README.md)。GitHub Copilot 使用 GitHub 官方 Octicons 图标，原许可见同目录 LICENSE-octicons.txt。
 
 本项目与图标所指产品之间的适配关系，不表示获得这些产品的官方背书。
 

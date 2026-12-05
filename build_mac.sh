@@ -154,6 +154,7 @@ if [ "$DO_ZIP" = "1" ]; then
   ditto docs "$RELEASE_STAGE/docs"
   mkdir -p "$RELEASE_STAGE/tools/logo-src/official"
   cp tools/logo-src/official/README.md "$RELEASE_STAGE/tools/logo-src/official/README.md"
+  cp tools/logo-src/official/LICENSE-octicons.txt "$RELEASE_STAGE/tools/logo-src/official/LICENSE-octicons.txt"
   ditto -c -k --sequesterRsrc "$RELEASE_STAGE" "$ZIP"
   rm -rf "$RELEASE_STAGE"
   trap - EXIT

@@ -330,8 +330,10 @@ class Workbench(ExtensionsPage):
                 try:
                     logo = tk.PhotoImage(file=str(path))
                     self.client_logos[c['key']] = logo.subsample(max(1, round(logo.width() / 28)))
-                except tk.TclError:
-                    pass
+                except tk.TclError as ex:
+                    engine.log.warning('%s 图标读取失败：%s', c['name'], ex)
+            else:
+                engine.log.warning('%s 图标资源缺失：%s', c['name'], path.name)
         config = tk.Frame(self.content, bg=CARD, padx=16, pady=12)
         config.pack(side='bottom', fill='x', pady=(12, 0), before=self.client_tree.master)
         self.client_config = config

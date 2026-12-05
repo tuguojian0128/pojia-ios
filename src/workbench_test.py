@@ -52,6 +52,12 @@ def run():
                 patch('pojia_workbench.messagebox.askyesno', return_value=True), \
                 patch('pojia_workbench.messagebox.askyesnocancel', return_value=True):
             check(len(app.client_tree.get_children()) == 14, '客户端显示 14 个适配入口')
+            check(set(app.client_logos) == {c['key'] for c in ws.clients}, '14 个客户端均加载对应图标，无缺失资源')
+            check(all(image.width() == image.height() == 28 for image in app.client_logos.values()),
+                  '客户端图标统一以 28 像素显示')
+            check(all(app.client_tree.item(key, 'image') == (str(app.client_logos[key]),)
+                      for key in ['cursor', 'opencode', 'qwen', 'cline', 'copilot']),
+                  '新增五个客户端的列表行绑定各自产品图标')
             check(app.client_tree.winfo_rooty()-app.content.winfo_rooty() < 100,
                   '客户端列表直接接在工具栏下方，没有占位标题区')
             check(app.log_panel.winfo_ismapped() and app.log_panel.text.winfo_height() >= 60,

@@ -105,7 +105,7 @@ class Workspace:
         self.settings.setdefault("clients", {})
         self.clients = list(engine.seats_of(engine.load_config())) + [
             {"key": k, "name": n, "roots": [r], "targets": [], "mode": "preset",
-             "preset_file": dest, "icon": n[0]} for k, n, r, dest in EXTRA]
+             "preset_file": dest, "icon": n[0], "logo": k} for k, n, r, dest in EXTRA]
 
     @contextlib.contextmanager
     def locked(self):
