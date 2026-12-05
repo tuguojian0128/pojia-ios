@@ -20,6 +20,8 @@ from pojia_widgets import (BG, SIDEBAR, CARD, FIELD, FG, MUT, BLUE, BORDER, GREE
                            apply_style, short_path)
 
 KINDS = {"phrase": "词条", "term": "术语", "preset": "组合预设", "resource": "原包资料"}
+CLIENT_PRIORITY = {key: i for i, key in enumerate(
+    ('codex', 'claude', 'workbuddy', 'workbuddy_ai', 'doubao', 'qwen', 'cursor'))}
 
 
 from pojia_extensions import ExtensionsPage
@@ -41,7 +43,7 @@ class Workbench(ExtensionsPage):
         self.mcp_dirty = False
         self.extension_tab = "skills"
         self.extension_key = "claude"
-        self.last_client = "workbuddy"
+        self.last_client = "codex"
         self.client_dirty = False
         self.client_settings_window = None
         self.client_path_window = None
@@ -396,7 +398,7 @@ class Workbench(ExtensionsPage):
         words = self.client_query.get().casefold().split()
         mode = self.client_filter.get()
         count = 0
-        for c in self.ws.clients:
+        for c in sorted(self.ws.clients, key=lambda c: CLIENT_PRIORITY.get(c['key'], len(CLIENT_PRIORITY))):
             info = self.ws.inspect(c['key'])
             self.client_all_states[c['key']] = info
             try:

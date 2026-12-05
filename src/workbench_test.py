@@ -79,7 +79,7 @@ def run():
             check(len(app.client_switches) == 15, '每个客户端都有独立胶囊开关')
             root.update(); app.position_client_switches()
             first_switch = app.client_switches['workbuddy']
-            check(first_switch.winfo_ismapped() and not first_switch.on, '首行开关可见且初始为关闭')
+            check(first_switch.winfo_ismapped() and not first_switch.on, 'WorkBuddy 开关可见且初始为关闭')
             click(first_switch)
             check(app.busy, '打开开关立即开始此客户端的破甲')
             # Busy switches cannot enqueue a second operation while the first is running.
