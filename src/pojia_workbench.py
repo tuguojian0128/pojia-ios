@@ -262,6 +262,8 @@ class Workbench(ExtensionsPage):
                 else:
                     if self.page == 'clients':
                         self.refresh_clients()
+                        self.position_client_switches()
+                        self.root.update_idletasks()
                     self.error(result)
         except queue.Empty:
             pass

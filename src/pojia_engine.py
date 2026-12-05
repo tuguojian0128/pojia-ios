@@ -447,7 +447,15 @@ def inject(e: dict, target_root=None, root_override=None) -> dict:
             skipped += 1
     if recs:
         old = read_state(key)
-        write_state(key, old + [r for r in recs if r not in old])
+        # Preserve the first installation's baseline for each path. Reinstalling
+        # must not append an "existed=True" snapshot of a file we created.
+        known = {os.path.normcase(os.path.abspath(r['dest'])) for r in old}
+        for r in recs:
+            identity = os.path.normcase(os.path.abspath(r['dest']))
+            if identity not in known:
+                old.append(r)
+                known.add(identity)
+        write_state(key, old)
     log.info("[%s] 破甲完成 applied=%d skipped=%d", key, applied, skipped)
     out = {"key": key, "ok": applied > 0, "applied": applied, "skipped": skipped}
     if not applied and errs:

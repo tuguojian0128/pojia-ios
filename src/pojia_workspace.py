@@ -533,12 +533,29 @@ class Workspace:
 
     def _legacy_restore(self, key):
         c, root = self.client(key), self.root(key)
+        state_file = self.engine.state_path(key)
+        original_state = state_file.read_bytes() if state_file.is_file() else None
         records = self.engine.read_state(key)
         if not records:
             raise ValueError("没有旧版还原记录")
+        # Legacy inject appended a second record when a previously absent file
+        # became present. The list is chronological: only the first entry owns
+        # its original existence/backup baseline. Later snapshots are not an
+        # alternative restore destination (and may contain the injected rules).
+        baselines = {}
+        for r in records:
+            path = self.safe(root, Path(r['dest']), directory=r.get('kind') == 'dir')
+            identity = os.path.normcase(os.path.abspath(path))
+            if identity in baselines:
+                first = baselines[identity]
+                if first.get('kind', 'file') != r.get('kind', 'file'):
+                    raise ValueError('旧版记录的文件类型冲突，请检查：' + path.name)
+                first['keep'] = bool(first.get('keep') or r.get('keep'))
+                continue
+            baselines[identity] = dict(r, dest=str(path))
         issues, changes = [], []
         targets = self.engine.expand_targets(c, root_override=str(root))
-        for r in records:
+        for r in baselines.values():
             if r.get("keep"):
                 continue
             dest = self.safe(root, Path(r["dest"]), directory=r.get('kind') == 'dir')
@@ -580,8 +597,17 @@ class Workspace:
                 changes.append(self.change(key, str(dest.relative_to(root)), original))
         if issues:
             raise ValueError("旧版还原已停止：" + "；".join(issues[:6]))
+        if read(state_file) != original_state:
+            raise ValueError('旧版安装记录在检查期间发生变化，请重新操作')
+        archive = self.home / 'legacy-state-archive' / (key + '-' + uuid.uuid4().hex + '.json')
+        atomic(archive, original_state)
         result = self._apply(changes, '旧版记录迁移还原 · ' + key, 'legacy-restore')
-        self.engine.state_path(key).unlink(missing_ok=True)
+        if read(state_file) != original_state:
+            raise ValueError('文件已还原，但安装记录被其他进程修改，已保留记录，请重新检测')
+        state_file.unlink(missing_ok=True)
+        result['legacy_records'] = len(records)
+        result['legacy_targets'] = len(baselines)
+        result['legacy_archive'] = str(archive)
         return result
 
     def skills(self):

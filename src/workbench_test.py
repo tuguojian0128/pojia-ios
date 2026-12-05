@@ -40,8 +40,12 @@ def run():
             root.update()
             check(not app.busy, '后台操作返回并解锁界面')
 
-        errors = []
-        with patch('pojia_workbench.messagebox.showerror', side_effect=lambda *a, **k: errors.append(str(a))), \
+        errors, error_switch_states = [], []
+        def capture_error(*args, **kwargs):
+            errors.append(str(args))
+            switch = app.client_switches['workbuddy']
+            error_switch_states.append((switch.on, switch.pending, switch.enabled))
+        with patch('pojia_workbench.messagebox.showerror', side_effect=capture_error), \
                 patch('pojia_workbench.messagebox.askyesno', return_value=True), \
                 patch('pojia_workbench.messagebox.askyesnocancel', return_value=True):
             check(len(app.client_tree.get_children()) == 14, '客户端显示 14 个适配入口')
@@ -64,6 +68,7 @@ def run():
             check(app.client_switches['workbuddy'].on and injected.read_bytes().endswith(b'USER EDIT'),
                   '还原冲突时保留用户修改并保持开关开启')
             check(bool(errors), '还原失败明确提示原因')
+            check(error_switch_states[-1] == (True, False, True), '错误弹窗出现前开关已恢复实际状态并解除忙碌')
             errors.clear(); injected.write_bytes(before_edit)
             click(app.client_switches['workbuddy']); pump()
             check(not app.client_switches['workbuddy'].on, '关闭开关完成此客户端还原')
@@ -176,6 +181,26 @@ def run():
             check(len(app.client_tree.get_children()) == 0, '客户端状态筛选可用')
             app.client_filter.set('全部客户端'); root.update()
             check(root.winfo_exists(), '导航切换后主窗口仍可操作')
+            legacy_state = Path(td)/'legacy-state'; legacy_state.mkdir()
+            with patch.object(engine, 'STATE_DIR', legacy_state):
+                engine.inject(ws.client('workbuddy'), root_override=str(ws.root('workbuddy')))
+                first = engine.read_state('workbuddy')
+                repeated = []
+                for record in first:
+                    target = Path(record['dest']); backup = Path(str(target)+'.pojia.bak')
+                    backup.write_bytes(target.read_bytes())
+                    repeated.append(dict(record, existed=True, backup=str(backup)))
+                engine.write_state('workbuddy', first+repeated)
+                original_state = engine.state_path('workbuddy').read_bytes()
+                app.refresh_clients(); root.update(); app.position_client_switches()
+                check(app.client_switches['workbuddy'].on, '旧版重复安装记录显示为开启')
+                click(app.client_switches['workbuddy']); pump()
+                check(not app.client_switches['workbuddy'].on and not app.client_switches['workbuddy'].pending,
+                      '关闭旧版重复安装开关后正确变为关闭')
+                check(all(not Path(r['dest']).exists() for r in first), '旧版 23 个新建文件只还原一次')
+                archives = list((ws.home/'legacy-state-archive').glob('workbuddy-*.json'))
+                check(len(archives) == 1 and archives[0].read_bytes() == original_state,
+                      '界面还原完整归档旧版 46 条原始记录')
             check(not errors, '完整流程没有界面错误：' + str(errors))
         root.destroy()
         print(f'Workbench UI: {len(checks)} checks passed', flush=True)

@@ -436,6 +436,67 @@ class WorkspaceTests(unittest.TestCase):
             self.ws.restore_client('claude')
         self.assertTrue(all((self.ws.root(key)/'file.txt').exists() for key in ['codex','claude']))
 
+    def test_legacy_repeated_install_restores_first_absent_baseline(self):
+        state = self.base/'legacy-state'; state.mkdir()
+        with patch.object(engine, 'STATE_DIR', state):
+            key = 'workbuddy'; root = self.ws.root(key)
+            engine.inject(self.ws.client(key), root_override=str(root))
+            first = engine.read_state(key)
+            repeated = []
+            for record in first:
+                p = Path(record['dest']); backup = Path(str(p)+'.pojia.bak')
+                backup.write_bytes(p.read_bytes())
+                repeated.append(dict(record, existed=True, backup=str(backup)))
+            engine.write_state(key, first + repeated)
+            original_records = engine.state_path(key).read_bytes()
+            result = self.ws.legacy_restore(key)
+            self.assertEqual(result['legacy_records'], 46)
+            self.assertEqual(result['legacy_targets'], 23)
+            self.assertEqual(result['changed'], 23)
+            self.assertTrue(all(not Path(r['dest']).exists() for r in first))
+            self.assertEqual(Path(result['legacy_archive']).read_bytes(), original_records)
+            self.assertTrue(all(Path(r['backup']).exists() for r in repeated))
+            self.assertFalse(engine.state_path(key).exists())
+
+    def test_legacy_duplicates_preserve_existing_original_not_later_backup(self):
+        state = self.base/'legacy-state'; state.mkdir()
+        with patch.object(engine, 'STATE_DIR', state):
+            key='workbuddy'; root=self.ws.root(key)
+            target=root/'rules/01-core.md'; target.parent.mkdir(parents=True)
+            original=b'USER ORIGINAL\r\n'
+            target.write_bytes(original)
+            engine.inject(self.ws.client(key), root_override=str(root))
+            first=engine.read_state(key)
+            later_backup=self.base/'later-injected.bak'; later_backup.write_bytes(target.read_bytes())
+            engine.write_state(key, first+[dict(first[0], backup=str(later_backup))])
+            self.ws.legacy_restore(key)
+            self.assertEqual(target.read_bytes(), original)
+
+    def test_legacy_duplicate_restore_still_stops_on_manual_edits(self):
+        state=self.base/'legacy-state'; state.mkdir()
+        with patch.object(engine, 'STATE_DIR', state):
+            key='workbuddy'; root=self.ws.root(key)
+            engine.inject(self.ws.client(key),root_override=str(root))
+            records=engine.read_state(key)
+            engine.write_state(key, records+[dict(records[0],existed=True,backup=None)])
+            target=root/'rules/01-core.md'; target.write_bytes(target.read_bytes()+b'\nUSER EDIT')
+            before=engine.state_path(key).read_bytes()
+            with self.assertRaisesRegex(ValueError,'文件已变化'):
+                self.ws.legacy_restore(key)
+            self.assertTrue(target.read_bytes().endswith(b'USER EDIT'))
+            self.assertEqual(engine.state_path(key).read_bytes(),before)
+
+    def test_legacy_inject_reinstall_does_not_duplicate_baseline(self):
+        state=self.base/'legacy-state'; state.mkdir()
+        with patch.object(engine, 'STATE_DIR', state):
+            key='workbuddy'; root=self.ws.root(key)
+            engine.inject(self.ws.client(key),root_override=str(root))
+            first=engine.read_state(key)
+            engine.inject(self.ws.client(key),root_override=str(root))
+            engine.inject(self.ws.client(key),root_override=str(root))
+            self.assertEqual(engine.read_state(key),first)
+            self.assertEqual(len(first),23)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
