@@ -8,7 +8,7 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
 from pojia_ui import FONT_UI
-from pojia_widgets import BG, CARD, FIELD, FG, MUT, BLUE, GREEN, AMBER, BORDER, short_path
+from pojia_widgets import BG, CARD, FIELD, FG, MUT, BLUE, GREEN, AMBER, BORDER, SearchField, short_path
 from pojia_workspace import SKILL_DIRS, MCP_FILES, redacted, atomic
 
 
@@ -43,22 +43,22 @@ class ExtensionsPage:
             b = self.button(tabs, label, lambda k=key: self.switch_extension_tab(k), width=112)
             b.set_active(key == self.extension_tab)
             self.extension_tabs[key] = b
-        tk.Frame(self.content, bg=BORDER, height=1).pack(fill='x', pady=(9, 15))
         targets = SKILL_DIRS if self.extension_tab == 'skills' else MCP_FILES
         self.extension_names = {c['name']: c['key'] for c in self.ws.clients if c['key'] in targets}
         if self.extension_key not in targets:
             self.extension_key = 'claude'
         selected = self.ws.client(self.extension_key)['name']
-        toolbar = self.row(self.content)
-        self.label(toolbar, '同步到' if self.extension_tab == 'skills' else '配置客户端', 10, True).pack(side='left', padx=(0, 12))
+        toolbar = tk.Frame(tabs, bg=BG)
+        toolbar.pack(side='right')
+        self.label(toolbar, '同步到' if self.extension_tab == 'skills' else '配置客户端', 9, True).pack(side='left', padx=(0, 10))
         self.extension_target = tk.StringVar(value=selected)
         choice = ttk.Combobox(toolbar, textvariable=self.extension_target, values=list(self.extension_names),
                               state='readonly', width=18)
         choice.pack(side='left')
         choice.bind('<<ComboboxSelected>>', self.switch_extension_client)
         self.extension_location = tk.StringVar(value='')
-        tk.Label(toolbar, textvariable=self.extension_location, font=(FONT_UI, 9), bg=BG, fg=MUT,
-                 anchor='e').pack(side='right', fill='x', expand=True, padx=(14, 0))
+        tk.Label(self.content, textvariable=self.extension_location, font=(FONT_UI, 9), bg=BG, fg=MUT,
+                 anchor='w').pack(fill='x', pady=(2, 8))
         self.update_extension_location()
         if self.extension_tab == 'skills':
             self.skills_page()
@@ -97,7 +97,7 @@ class ExtensionsPage:
         toolbar = self.row(self.content)
         self.skill_query = tk.StringVar()
         self.skill_source = tk.StringVar(value='全部来源')
-        self.search_entry = ttk.Entry(toolbar, textvariable=self.skill_query, width=26)
+        self.search_entry = SearchField(toolbar, self.skill_query, '搜索技能名称或说明…', width=22)
         self.search_entry.pack(side='left', fill='x', expand=True, padx=(0, 10))
         ttk.Combobox(toolbar, textvariable=self.skill_source, values=['全部来源', '原包资料', '我的技能'],
                      state='readonly', width=11).pack(side='left', padx=(0, 10))
@@ -106,16 +106,16 @@ class ExtensionsPage:
         self.skill_count = tk.StringVar()
         tk.Label(self.content, textvariable=self.skill_count, bg=BG, fg=MUT, anchor='w',
                  font=(FONT_UI, 9)).pack(fill='x', pady=(5, 10))
-        split = tk.PanedWindow(self.content, orient='horizontal', bg=BG, sashwidth=16, bd=0)
+        split = tk.PanedWindow(self.content, orient='horizontal', bg=BG, sashwidth=12, bd=0)
         split.pack(fill='both', expand=True)
         left = tk.Frame(split, bg=BG)
-        right = tk.Frame(split, bg=CARD, padx=18, pady=16)
-        split.add(left, minsize=255, width=342); split.add(right, minsize=285)
+        right = tk.Frame(split, bg=CARD, padx=16, pady=12, highlightthickness=1, highlightbackground=BORDER)
+        split.add(left, minsize=235, width=310); split.add(right, minsize=275)
         self.skill_tree = self.tree(left, ('技能', '来源'), (230, 105), height=6)
         self.skill_tree.configure(selectmode='extended')
         self.skill_tree.bind('<<TreeviewSelect>>', self.select_skill)
         self.skill_tree.bind('<Double-1>', lambda _: self.view_skill())
-        self.skill_detail_name = self.label(right, '选择一个技能', 16)
+        self.skill_detail_name = self.label(right, '选择一个技能', 14)
         self.skill_detail_name.pack(anchor='w', pady=(0, 6))
         self.skill_detail_meta = self.label(right, '在左侧选择，查看说明与同步状态。', 9, True)
         self.skill_detail_meta.pack(fill='x', pady=(0, 8))
@@ -124,9 +124,11 @@ class ExtensionsPage:
         self.skill_detail_path.bind('<Configure>', lambda e: self.skill_detail_path.configure(wraplength=max(180, e.width)))
         self.skill_detail_text = self.text(right, height=8, readonly=True)
         controls = self.row(right)
+        controls.pack_configure(side='bottom', before=self.skill_detail_text.master)
         self.button(controls, '查看全文', self.view_skill, width=90)
         self.button(controls, '复制路径', self.copy_skill_path, width=90)
         bottom = self.row(self.content)
+        bottom.pack_configure(side='bottom', before=split)
         self.skill_selection = tk.StringVar(value='按 ⌘ / Ctrl 或 Shift 可选择多个技能')
         tk.Label(bottom, textvariable=self.skill_selection, bg=BG, fg=MUT, font=(FONT_UI, 9)).pack(side='left')
         self.skill_sync = self.button(bottom, '预览同步', self.sync_skill, True, width=118)
@@ -228,8 +230,8 @@ class ExtensionsPage:
             self.error(ex)
 
     def mcp_page(self):
-        summary = tk.Frame(self.content, bg=CARD, padx=16, pady=11)
-        summary.pack(fill='x', pady=(12, 12))
+        summary = tk.Frame(self.content, bg=CARD, padx=14, pady=7, highlightthickness=1, highlightbackground=BORDER)
+        summary.pack(fill='x', pady=(4, 6))
         self.mcp_summary = tk.StringVar(value='尚未添加服务')
         tk.Label(summary, textvariable=self.mcp_summary, bg=CARD, fg=FG, font=(FONT_UI, 11), anchor='w').pack(fill='x')
         self.label(summary, '已有配置字段会保留；同名服务以预览中的内容替换。', 9, True).pack(anchor='w', pady=(5, 0))
@@ -250,6 +252,8 @@ class ExtensionsPage:
                                              font=(FONT_UI, 9), anchor='w')
         self.mcp_validation_label.pack(fill='x', pady=(6, 9))
         controls = self.row(self.content)
+        controls.pack_configure(side='bottom', before=self.mcp_text.master)
+        self.mcp_validation_label.pack_configure(side='bottom', before=self.mcp_text.master)
         self.button(controls, '读取当前配置', self.read_mcp, width=120)
         self.button(controls, '导入 JSON', self.import_mcp, width=102)
         self.button(controls, '保存草稿', self.save_mcp_draft, width=100)

@@ -16,7 +16,8 @@ from pojia_workspace import Workspace, SKILL_DIRS, MCP_FILES, redacted
 from pojia_log import LogPanel
 
 from pojia_widgets import (BG, SIDEBAR, CARD, FIELD, FG, MUT, BLUE, BORDER, GREEN, AMBER,
-                           Pill, Navigation, ToggleSwitch, apply_style, short_path)
+                           ROW_ALT, SELECT, Pill, Navigation, ToggleSwitch, SearchField, StatusBadge,
+                           apply_style, short_path)
 
 KINDS = {"phrase": "词条", "term": "术语", "preset": "组合预设", "resource": "原包资料"}
 
@@ -64,7 +65,7 @@ class Workbench(ExtensionsPage):
 
     def label(self, parent, text, size=10, muted=False):
         return tk.Label(parent, text=text, bg=parent.cget("bg"), fg=MUT if muted else FG,
-                        font=(FONT_UI, size, "bold" if size >= 15 else "normal"), anchor="w", justify="left")
+                        font=(FONT_UI, size, "bold" if size >= 12 else "normal"), anchor="w", justify="left")
 
     def row(self, parent):
         frame = tk.Frame(parent, bg=parent.cget("bg"))
@@ -83,7 +84,8 @@ class Workbench(ExtensionsPage):
         box.pack(fill="both", expand=True, pady=4)
         t = tk.Text(box, bg=FIELD, fg=FG, insertbackground=FG, selectbackground="#354c71",
                     wrap="word", bd=0, padx=12, pady=10, font=(FONT_UI, 11), height=height,
-                    undo=True, highlightthickness=0, spacing1=3, spacing3=3)
+                    undo=True, highlightthickness=1, highlightbackground=BORDER, highlightcolor=BLUE,
+                    spacing1=3, spacing3=3)
         scroll = ttk.Scrollbar(box, command=t.yview)
         t.configure(yscrollcommand=scroll.set)
         scroll.pack(side="right", fill="y"); t.pack(fill="both", expand=True)
@@ -95,10 +97,10 @@ class Workbench(ExtensionsPage):
         f = tk.Frame(parent, bg=parent.cget("bg"))
         f.pack(fill="both", expand=True)
         t = ttk.Treeview(f, columns=columns, show="headings", height=height, selectmode="browse")
-        t.tag_configure('odd', background='#151f2e')
+        t.tag_configure('odd', background=ROW_ALT)
         t.tag_configure('even', background=FIELD)
         for col, w in zip(columns, widths):
-            t.heading(col, text=col); t.column(col, width=w, minwidth=65, stretch=True)
+            t.heading(col, text=col, anchor='w'); t.column(col, width=w, minwidth=65, stretch=True)
         def scroll(*args):
             t.yview(*args)
             if t is getattr(self, 'client_tree', None):
@@ -113,22 +115,21 @@ class Workbench(ExtensionsPage):
         return t
 
     def _layout(self):
-        sidebar = tk.Frame(self.root, bg=SIDEBAR, width=202)
+        sidebar = tk.Frame(self.root, bg=SIDEBAR, width=190)
         sidebar.pack(side='left', fill='y'); sidebar.pack_propagate(False)
-        brand = tk.Frame(sidebar, bg=SIDEBAR, padx=22, pady=28); brand.pack(fill='x')
-        self.label(brand, engine.APP_NAME, 17).pack(anchor='w')
-        self.label(brand, '词库工作台', 10, True).pack(anchor='w', pady=(6, 0))
-        tk.Frame(sidebar, bg=BORDER, height=1).pack(fill='x', padx=22, pady=(2, 20))
-        for key, label, symbol in [('clients', '客户端', '◫'), ('library', '词库', '≡'),
-                                   ('presets', '组合预设', '◇'), ('extensions', '技能与 MCP', '⌘'),
-                                   ('backups', '备份与诊断', '↺')]:
-            button = Navigation(sidebar, label, symbol, lambda k=key: self.show(k))
-            button.pack(pady=4, padx=14); self.nav[key] = button
+        brand = tk.Frame(sidebar, bg=SIDEBAR, padx=22, pady=24); brand.pack(fill='x')
+        self.label(brand, engine.APP_NAME, 16).pack(anchor='w')
+        self.label(brand, '词库与客户端', 9, True).pack(anchor='w', pady=(5, 0))
+        tk.Frame(sidebar, bg=BORDER, height=1).pack(fill='x', padx=22, pady=(0, 18))
+        for key, label in [('clients', '客户端'), ('library', '词库'), ('presets', '组合预设'),
+                           ('extensions', '技能与 MCP'), ('backups', '备份与诊断')]:
+            button = Navigation(sidebar, label, key, lambda k=key: self.show(k))
+            button.pack(pady=3, padx=12); self.nav[key] = button
         bottom = tk.Frame(sidebar, bg=SIDEBAR, padx=22, pady=22); bottom.pack(side='bottom', fill='x')
-        self.label(bottom, '●  本地运行', 9, True).pack(anchor='w')
+        tk.Label(bottom, text='●  本地运行', bg=SIDEBAR, fg=GREEN, font=(FONT_UI, 9)).pack(anchor='w')
         self.label(bottom, 'v' + engine.APP_VER, 9, True).pack(anchor='w', pady=(6, 0))
         workspace = tk.Frame(self.root, bg=BG); workspace.pack(fill='both', expand=True)
-        header = tk.Frame(workspace, bg=BG, padx=26, pady=17); header.pack(fill='x')
+        header = tk.Frame(workspace, bg=BG, padx=24, pady=12); header.pack(fill='x')
         self.breadcrumb = tk.StringVar(value='工作台  /  客户端')
         actions = tk.Frame(header, bg=BG); actions.pack(side='right')
         for label, fn, primary in [('全部破甲', self.apply_all, True), ('全部还原', self.restore_all, False),
@@ -139,9 +140,9 @@ class Workbench(ExtensionsPage):
         tk.Frame(workspace, bg=BORDER, height=1).pack(fill='x')
         self.status_var = tk.StringVar(value='先选词条组成预设，预览后应用到客户端。')
         self.log_panel = LogPanel(workspace, self.ws.engine.log, self.ws.engine.LOG_DIR / 'pojia.log', self.status_var)
-        self.log_panel.pack(fill='x', side='bottom', padx=26, pady=(10, 14))
+        self.log_panel.pack(fill='x', side='bottom', padx=24, pady=(10, 14))
         self.content = tk.Frame(workspace, bg=BG)
-        self.content.pack(fill='both', expand=True, padx=26, pady=(20, 0))
+        self.content.pack(fill='both', expand=True, padx=24, pady=(16, 0))
         self.root.bind('<MouseWheel>', self.scroll_editor, add='+')
         self.root.bind('<Command-s>', self.shortcut_save)
         self.root.bind('<Control-s>', self.shortcut_save)
@@ -149,8 +150,8 @@ class Workbench(ExtensionsPage):
         self.root.bind('<Control-f>', self.shortcut_search)
 
     def heading(self, title, description):
-        self.label(self.content, title, 21).pack(anchor='w')
-        self.label(self.content, description, 10, True).pack(anchor='w', pady=(7, 19))
+        self.label(self.content, title, 16).pack(anchor='w')
+        self.label(self.content, description, 9, True).pack(anchor='w', pady=(4, 10))
 
     def shortcut_save(self, _=None):
         if self.page in {'library', 'presets'}:
@@ -222,7 +223,7 @@ class Workbench(ExtensionsPage):
             self.root.after_cancel(self._switch_position_job)
             self._switch_position_job = None
         self.page = page
-        self.content.pack_configure(pady=(10 if page == 'clients' else 20, 0))
+        self.content.pack_configure(pady=(12 if page == 'clients' else 16, 0))
         self.breadcrumb.set("工作台  /  " + {"clients":"客户端", "library":"词库", "presets":"组合预设", "extensions":"技能与 MCP", "backups":"备份与诊断"}[page])
         for child in self.header_context.winfo_children():
             child.destroy()
@@ -320,8 +321,10 @@ class Workbench(ExtensionsPage):
                      values=['全部客户端', '已检测到目录', '未检测到目录', '规则已写入'], state='readonly', width=15)
         self.client_filter_box.pack(side='left', padx=(0, 8))
         self.client_refresh_button = self.button(self.header_context, '重新检测', self.refresh_clients, width=100)
-        self.label(tools, '搜索客户端', 9, True).pack(side='left', padx=(0, 10))
-        self.search_entry = ttk.Entry(tools, textvariable=self.client_query, width=28)
+        self.client_summary = tk.StringVar()
+        tk.Label(tools, textvariable=self.client_summary, bg=BG, fg=MUT, anchor='e',
+                 font=(FONT_UI, 9)).pack(side='right', padx=(14, 0))
+        self.search_entry = SearchField(tools, self.client_query, '搜索客户端或预设…', width=22)
         self.search_entry.pack(side='left', fill='x', expand=True)
         self.client_tree = self.tree(self.content, ("客户端", "目录", "预设", "状态", "开关"), (150, 160, 115, 140, 74), height=7)
         self.client_tree.column('开关', width=74, minwidth=74, stretch=False, anchor='center')
@@ -331,6 +334,9 @@ class Workbench(ExtensionsPage):
         self.client_tree.configure(show="tree headings")
         self.client_tree.column('#0', width=40, minwidth=40, stretch=False)
         self.client_tree.heading('#0', text='')
+        self.client_empty = tk.Frame(self.client_tree, bg=FIELD, padx=18, pady=14)
+        self.label(self.client_empty, '没有匹配的客户端', 12).pack()
+        self.label(self.client_empty, '调整关键词或左上角的筛选条件', 9, True).pack(pady=(6, 0))
         self.client_logos = {}
         for c in self.ws.clients:
             path = engine.RES / 'assets' / 'logos' / (c.get('logo', c['key']) + '.png')
@@ -342,11 +348,15 @@ class Workbench(ExtensionsPage):
                     engine.log.warning('%s 图标读取失败：%s', c['name'], ex)
             else:
                 engine.log.warning('%s 图标资源缺失：%s', c['name'], path.name)
-        config = tk.Frame(self.content, bg=CARD, padx=16, pady=12)
+        config = tk.Frame(self.content, bg=CARD, padx=16, pady=10,
+                          highlightthickness=1, highlightbackground=BORDER)
         config.pack(side='bottom', fill='x', pady=(12, 0), before=self.client_tree.master)
         self.client_config = config
-        self.client_detail_title = self.label(config, '客户端配置', 13)
-        self.client_detail_title.pack(anchor='w', pady=(0, 5))
+        title = self.row(config)
+        self.client_detail_title = self.label(title, '客户端配置', 12)
+        self.client_detail_title.pack(side='left')
+        self.client_detail_badge = StatusBadge(title)
+        self.client_detail_badge.pack(side='right')
         row = self.row(config)
         self.label(row, "配置目录", muted=True).pack(side="left", padx=(0, 10))
         self.client_path = tk.StringVar()
@@ -383,12 +393,14 @@ class Workbench(ExtensionsPage):
                 switch.destroy()
         self.client_switches = {}
         self.client_states = {}
+        self.client_all_states = {}
         self.client_tree.delete(*self.client_tree.get_children())
         words = self.client_query.get().casefold().split()
         mode = self.client_filter.get()
         count = 0
         for c in self.ws.clients:
             info = self.ws.inspect(c['key'])
+            self.client_all_states[c['key']] = info
             try:
                 preset = self.library.get(info['preset'])['name'] if info['preset'] else '原包规则'
             except ValueError:
@@ -413,7 +425,24 @@ class Workbench(ExtensionsPage):
         elif self.client_tree.get_children() and not self.client_dirty:
             self.client_tree.selection_set(self.client_tree.get_children()[0])
         self.status_var.set(f'显示 {count} 个客户端 · 完整目录可在下方配置中查看')
+        if count:
+            self.client_empty.place_forget()
+        else:
+            self.client_empty.place(relx=.5, rely=.5, anchor='center')
+        self.update_client_summary()
         self.schedule_client_switches()
+
+    def update_client_summary(self):
+        infos = self.client_all_states.values()
+        self.client_summary.set(f"{len(self.client_states)} 个客户端  ·  "
+                                f"{sum(bool(i['detected']) for i in infos)} 已发现  ·  "
+                                f"{sum(self.client_rules_on(i) for i in infos)} 已启用")
+        info = self.client_all_states.get(self.last_client)
+        if info and getattr(self, 'client_detail_badge', None):
+            text = '已写入 · 待核实加载' if info['written'] else '有变更 · 待应用' if info['needs_apply'] else \
+                '原包规则已存在' if info['legacy'] else '可以配置' if info['detected'] else '未找到目录'
+            tone = 'success' if self.client_rules_on(info) else 'muted' if info['detected'] else 'warning'
+            self.client_detail_badge.set(text, tone)
 
     @staticmethod
     def client_rules_on(info):
@@ -443,7 +472,7 @@ class Workbench(ExtensionsPage):
                 continue
             info = self.client_states[key]
             tags = tree.item(key, 'tags')
-            background = '#2d4262' if key in selected else '#151f2e' if 'odd' in tags else FIELD
+            background = SELECT if key in selected else ROW_ALT if 'odd' in tags else FIELD
             switch.set_state(self.client_rules_on(info), pending=self._busy_client == key,
                              enabled=not self.busy and (info['detected'] or self.client_rules_on(info)),
                              background=background)
@@ -475,9 +504,12 @@ class Workbench(ExtensionsPage):
     def poll_client_states(self):
         try:
             if self.page == 'clients' and not self.busy:
-                for key in list(self.client_states):
+                for key in list(self.client_all_states):
                     try:
                         info = self.ws.inspect(key)
+                        self.client_all_states[key] = info
+                        if key not in self.client_states:
+                            continue
                         self.client_states[key] = info
                         values = list(self.client_tree.item(key, 'values'))
                         values[3] = '已写入 · 待核实加载' if info['written'] else '有变更，待应用' if info['needs_apply'] else '原包规则已存在' if info['legacy'] else '可以配置' if info['detected'] else '未找到目录'
@@ -485,6 +517,7 @@ class Workbench(ExtensionsPage):
                     except (OSError, ValueError):
                         pass
                 self.schedule_client_switches()
+                self.update_client_summary()
         finally:
             self._client_refresh_id = self.root.after(1800, self.poll_client_states)
 
@@ -514,7 +547,8 @@ class Workbench(ExtensionsPage):
             self.client_variables.set(json.dumps(setting.get('variables', {}), ensure_ascii=False))
             self._client_values = (self.client_path.get(), self.client_preset.get(), self.client_variables.get())
             self.client_dirty = False
-            self.client_detail_title.configure(text=self.ws.client(key)['name'] + '  ·  配置')
+            self.client_detail_title.configure(text=self.ws.client(key)['name'] + '  配置')
+            self.update_client_summary()
         except ValueError:
             pass
         finally:
@@ -631,7 +665,7 @@ class Workbench(ExtensionsPage):
         self.query = tk.StringVar(); self.category = tk.StringVar(value="全部分类")
         self.record_kind = tk.StringVar(value="组合预设" if self.page == "presets" else "全部类型")
         self.resources_var = tk.BooleanVar(value=False)
-        self.search_entry = ttk.Entry(tools, textvariable=self.query, width=24)
+        self.search_entry = SearchField(tools, self.query, '搜索名称、正文或标签…', width=20)
         self.search_entry.pack(side="left", fill="x", expand=True, padx=(0, 8))
         categories = sorted({r["category"] for r in self.library.list()})
         ttk.Combobox(tools, textvariable=self.category, values=["全部分类"] + categories, state="readonly", width=13).pack(side="left", padx=4)
@@ -645,7 +679,10 @@ class Workbench(ExtensionsPage):
         panes = tk.PanedWindow(self.content, orient="horizontal", bg=BG, sashwidth=8, bd=0)
         panes.pack(fill="both", expand=True, pady=6)
         left = tk.Frame(panes, bg=BG); right_shell = tk.Frame(panes, bg=CARD, padx=14, pady=12)
-        panes.add(left, minsize=180, width=250); panes.add(right_shell, minsize=360)
+        panes.add(left, minsize=170, width=230); panes.add(right_shell, minsize=400)
+        editor_footer = tk.Frame(right_shell, bg=CARD)
+        editor_footer.pack(side='bottom', fill='x', pady=(8, 0))
+        self.editor_footer = editor_footer
         self.editor_canvas = tk.Canvas(right_shell, bg=CARD, highlightthickness=0)
         scrollbar = ttk.Scrollbar(right_shell, command=self.editor_canvas.yview)
         self.editor_canvas.configure(yscrollcommand=scrollbar.set)
@@ -678,16 +715,16 @@ class Workbench(ExtensionsPage):
             v = tk.StringVar(); self.fields[key] = v
             ttk.Entry(metadata, textvariable=v).pack(side='left', fill='x', expand=True)
         self.label(right, '正文', 11).pack(anchor='w', pady=(7, 3))
-        self.body_editor = self.text(right, height=7)
+        self.body_editor = self.text(right, height=6)
         self.body_editor.bind("<<Modified>>", self.mark_dirty)
-        self.composition_frame = tk.Frame(right, bg=BG)
+        self.composition_frame = tk.Frame(right, bg=CARD)
         self.composition_frame.pack(fill="x")
         self.label(self.composition_frame, "组合顺序 · 先按此顺序合并，再追加上方正文", 9, True).pack(anchor="w")
         compose_row = self.row(self.composition_frame)
         self.item_list = tk.Listbox(compose_row, height=3, bg=FIELD, fg=FG, selectbackground="#354c71",
                                    bd=0, font=(FONT_UI, 9), exportselection=False)
         self.item_list.pack(side="left", fill="x", expand=True)
-        controls = tk.Frame(compose_row, bg=BG); controls.pack(side="right")
+        controls = tk.Frame(compose_row, bg=CARD); controls.pack(side="right")
         self.button(controls, "添加", self.pick_items, width=60)
         self.button(controls, "↑", lambda: self.move_item(-1), width=36)
         self.button(controls, "↓", lambda: self.move_item(1), width=36)
@@ -697,13 +734,13 @@ class Workbench(ExtensionsPage):
         self.button(row, '填写变量', self.edit_variables, width=88)
         self.fields["variables"] = tk.StringVar(value="{}")
         ttk.Entry(row, textvariable=self.fields["variables"], width=16).pack(side="left", fill="x", expand=True)
-        row = self.row(right)
+        row = self.row(editor_footer)
         for text, fn, primary, w in [("保存", self.save_record, True, 56), ("另存副本", self.clone_record, False, 76),
                                      ("生成预览", self.preview_record, False, 76), ("编辑历史", self.record_history, False, 76),
                                      ("删除", self.delete_record, False, 52)]:
             self.button(row, text, fn, primary, w, key=text)
         self.record_stats = tk.StringVar(value="选择一条词条开始编辑，或新建。")
-        tk.Label(right, textvariable=self.record_stats, anchor="w", fg=MUT, bg=BG, font=(FONT_UI, 8)).pack(fill="x", pady=2)
+        tk.Label(editor_footer, textvariable=self.record_stats, anchor="w", fg=MUT, bg=CARD, font=(FONT_UI, 8)).pack(fill="x", pady=2)
         self.query.trace_add("write", lambda *_: self.refresh_library())
         self.category.trace_add("write", lambda *_: self.refresh_library())
         self.record_kind.trace_add("write", lambda *_: self.refresh_library())
@@ -1012,6 +1049,7 @@ class Workbench(ExtensionsPage):
         self.heading("备份与诊断", "每次修改都有记录，检查备份后再还原。")
         self.backup_tree = self.tree(self.content, ("时间", "客户端", "操作", "状态", "文件"), (175, 110, 150, 110, 65))
         row = self.row(self.content)
+        row.pack_configure(side='bottom', before=self.backup_tree.master)
         for label, fn in [("查看 / 体检", self.view_backup), ("还原选中批次", self.restore_batch),
                            ("导出诊断", self.export_diagnosis), ("旧版还原", self.restore_legacy),
                            ("刷新", self.refresh_backups)]:

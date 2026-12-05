@@ -10,12 +10,12 @@ import tkinter as tk
 from tkinter import ttk
 
 from pojia_ui import FONT_UI, QueueLogHandler
-from pojia_widgets import CARD, FIELD, FG, MUT, AMBER, Pill
+from pojia_widgets import CARD, FIELD, FG, MUT, GREEN, AMBER, BORDER, SELECT, Pill
 
 
 class LogPanel(tk.Frame):
     def __init__(self, parent, logger, log_path, status):
-        super().__init__(parent, bg=CARD, height=132)
+        super().__init__(parent, bg=CARD, height=140, highlightthickness=1, highlightbackground=BORDER)
         self.pack_propagate(False)
         self.logger, self.status = logger, status
         self.lines = deque(maxlen=500)
@@ -27,7 +27,9 @@ class LogPanel(tk.Frame):
 
         header = tk.Frame(self, bg=CARD)
         header.pack(fill='x', padx=12)
-        tk.Label(header, text='运行日志', font=(FONT_UI, 10), bg=CARD, fg=FG).pack(side='left')
+        self.indicator = tk.Label(header, text='●', font=(FONT_UI, 8), bg=CARD, fg=GREEN)
+        self.indicator.pack(side='left', padx=(0, 7))
+        tk.Label(header, text='运行日志', font=(FONT_UI, 10, 'bold'), bg=CARD, fg=FG).pack(side='left')
         self.clear_button = Pill(header, '清空', self.clear, width=64)
         self.clear_button.pack(side='right')
         self.copy_button = Pill(header, '复制日志', self.copy, width=88)
@@ -36,15 +38,16 @@ class LogPanel(tk.Frame):
                  width=1, anchor='w').pack(side='left', fill='x', expand=True, padx=14)
         body = tk.Frame(self, bg=FIELD)
         body.pack(fill='both', expand=True, padx=12, pady=(0, 10))
-        self.text = tk.Text(body, height=4, bg=FIELD, fg=FG, font=(FONT_UI, 9),
+        self.text = tk.Text(body, height=4, bg=FIELD, fg=FG, font=(FONT_UI, 10),
                             wrap='word', bd=0, highlightthickness=0, padx=9, pady=4,
-                            selectbackground='#354c71', state='disabled')
+                            selectbackground=SELECT, state='disabled', spacing1=1, spacing3=1)
         self.scrollbar = ttk.Scrollbar(body, command=self.text.yview)
         self.text.configure(yscrollcommand=self.scrollbar.set)
         self.scrollbar.pack(side='right', fill='y')
         self.text.pack(fill='both', expand=True)
         self.text.tag_configure('error', foreground='#efa59d')
         self.text.tag_configure('warning', foreground=AMBER)
+        self.text.tag_configure('time', foreground=MUT)
         self._seed(Path(log_path))
 
     def _seed(self, path):
@@ -72,7 +75,11 @@ class LogPanel(tk.Frame):
             tag = 'error' if level >= logging.ERROR else 'warning' if level >= logging.WARNING else ''
             for line in message.splitlines():
                 self.lines.append(line)
+                start = self.text.index('end-1c')
                 self.text.insert('end', line + '\n', (tag,) if tag else ())
+                if re.match(r'\d{2}:\d{2}:\d{2}', line):
+                    self.text.tag_add('time', start, start+'+8c')
+                self.indicator.configure(fg='#efa59d' if level >= logging.ERROR else AMBER if level >= logging.WARNING else GREEN)
         count = int(self.text.index('end-1c').split('.')[0]) - 1
         if count > self.lines.maxlen:
             self.text.delete('1.0', f'{count-self.lines.maxlen+1}.0')

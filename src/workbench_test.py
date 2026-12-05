@@ -43,6 +43,12 @@ def run():
         def log_text():
             return app.log_panel.text.get('1.0', 'end-1c')
 
+        def visible_within(widget, parent):
+            return widget.winfo_ismapped() and widget.winfo_rootx() >= parent.winfo_rootx() and \
+                widget.winfo_rooty() >= parent.winfo_rooty() and \
+                widget.winfo_rootx()+widget.winfo_width() <= parent.winfo_rootx()+parent.winfo_width() and \
+                widget.winfo_rooty()+widget.winfo_height() <= parent.winfo_rooty()+parent.winfo_height()
+
         errors, error_switch_states = [], []
         def capture_error(*args, **kwargs):
             errors.append(str(args))
@@ -75,6 +81,8 @@ def run():
             pump()
             check(app.client_switches['workbuddy'].on and ws.inspect('workbuddy')['written'], '破甲成功后开关变绿并与文件一致')
             check(not ws.inspect('workbuddy_ai')['written'], '单行破甲不会影响其他客户端')
+            check('1 已启用' in app.client_summary.get() and '已写入' in app.client_detail_badge.cget('text'),
+                  '独立开关完成后状态标识与启用数量同步更新')
             check('正在破甲：WorkBuddy' in log_text() and 'WorkBuddy 破甲完成' in log_text(),
                   '破甲过程与结果实时写入日志面板')
             injected = ws.root('workbuddy')/'rules/01-core.md'
@@ -109,9 +117,17 @@ def run():
             check(app.client_config.winfo_rooty()+app.client_config.winfo_height() <= app.log_panel.winfo_rooty() and
                   app.buttons['应用客户端'].winfo_ismapped() and app.log_panel.text.winfo_height() >= 60,
                   '小窗口下客户端配置按钮与多行日志均完整可见')
+            check(visible_within(app.client_filter_box, root) and visible_within(app.client_refresh_button, root) and
+                  app.client_refresh_button.winfo_rootx()+app.client_refresh_button.winfo_width() < app.buttons['全部破甲'].winfo_rootx(),
+                  '小窗口左上筛选与重新检测不会与总操作重叠')
             root.geometry('1120x820'); root.update()
             prior_logs = log_text()
             click(app.nav['library'])
+            root.geometry('920x660'); root.update()
+            check(all(visible_within(app.buttons[name], app.editor_footer)
+                      for name in ['保存', '另存副本', '生成预览', '编辑历史', '删除']),
+                  '小窗口词库底部五个操作始终完整可见')
+            root.geometry('1120x820'); root.update()
             check(prior_logs in log_text() and app.log_panel.winfo_ismapped(), '切换页面保留日志历史与日志面板')
             check(len(app.record_tree.get_children()) == 39, '词库显示 39 条初始内容')
             app.query.set('测试 边界'); root.update()
@@ -196,14 +212,22 @@ def run():
             app.add_server_action(); root.update()
             check('example-http' in json.loads(app.mcp_text.get('1.0','end-1c'))['mcpServers'], '表单添加服务只更新草稿')
             app.save_mcp_draft()
+            root.geometry('920x660'); root.update()
+            check(visible_within(app.mcp_apply, app.content) and app.mcp_text.winfo_height() >= 40,
+                  '小窗口 MCP 编辑器与底部预览按钮同时可见')
             click(app.nav['backups'])
             check(len(app.backup_tree.get_children()) == 2, '备份页显示独立开关与预设操作批次')
+            check(all(visible_within(w, app.content) for w in descendants(app.content) if isinstance(w, Pill)),
+                  '小窗口备份页操作栏不会被列表挤出')
+            root.geometry('1120x820'); root.update()
             click(app.nav['clients'])
             app.client_query.set('claude'); root.update()
             check(app.client_tree.get_children() == ('claude',), '客户端列表可按名称筛选')
+            check(not app.search_entry.placeholder.winfo_ismapped(), '输入搜索词后隐藏占位提示')
             app.client_query.set(''); root.update()
             app.client_filter.set('未检测到目录'); root.update()
             check(len(app.client_tree.get_children()) == 0, '客户端状态筛选可用')
+            check(app.client_empty.winfo_ismapped(), '客户端无结果时提供清楚的空状态')
             app.client_filter.set('全部客户端'); root.update()
             check(root.winfo_exists(), '导航切换后主窗口仍可操作')
             legacy_state = Path(td)/'legacy-state'; legacy_state.mkdir()
