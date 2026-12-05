@@ -119,13 +119,16 @@ else
 fi
 
 if [ "$DO_SMOKE" = "1" ]; then
-  echo "▶ 冒烟：启动 GUI 3 秒"
-  POJIA_HOME="$SMOKE_HOME" "$CLI" >/tmp/pojia_build_gui.log 2>&1 &
-  pid=$!
-  sleep 3
-  if kill -0 "$pid" 2>/dev/null; then
-    echo "  ✓ GUI 进程存活（pid=${pid}）"
-    kill "$pid" 2>/dev/null || true
+  echo "▶ 冒烟：启动 GUI 3 秒并正常退出"
+  if POJIA_HOME="$SMOKE_HOME" POJIA_GUI_SMOKE_MS=3000 "$PY" - "$CLI" <<'PY'
+import subprocess
+import sys
+with open('/tmp/pojia_build_gui.log', 'wb') as log:
+    result = subprocess.run([sys.argv[1]], stdout=log, stderr=subprocess.STDOUT, timeout=15)
+raise SystemExit(result.returncode)
+PY
+  then
+    echo "  ✓ GUI 启动与窗口关闭链路正常"
   else
     echo "✗ GUI 起来了就退出，日志："; tail -20 /tmp/pojia_build_gui.log; exit 1
   fi

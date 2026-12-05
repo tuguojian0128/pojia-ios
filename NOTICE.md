@@ -22,6 +22,6 @@
 
 ## 词库工作台新增内容
 
-2026-12-05 新增的 pojia_library.py、pojia_workspace.py、pojia_workbench.py、pojia_widgets.py、pojia_extensions.py、workbench_test.py 与 library_seed.json 中的原创词库采用 MIT 许可，见 LICENSE-workbench.txt。此许可仅覆盖上述新增内容及相应新增测试，不改变原包资源的来源与许可。
+2026-12-05 新增的 pojia_library.py、pojia_workspace.py、pojia_workbench.py、pojia_widgets.py、pojia_extensions.py、pojia_log.py、workbench_test.py 与 library_seed.json 中的原创词库采用 MIT 许可，见 LICENSE-workbench.txt。此许可仅覆盖上述新增内容及相应新增测试，不改变原包资源的来源与许可。
 
 参考 YS-pojia-Source、pojia-modifier、DSH-Preset-Plus、CC Switch 和 rulesync 的公开功能设计，本次由本项目独立实现统一工作台；未直接打包其代码、提示词资料集或自动评测框架。

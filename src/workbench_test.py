@@ -40,6 +40,9 @@ def run():
             root.update()
             check(not app.busy, '后台操作返回并解锁界面')
 
+        def log_text():
+            return app.log_panel.text.get('1.0', 'end-1c')
+
         errors, error_switch_states = [], []
         def capture_error(*args, **kwargs):
             errors.append(str(args))
@@ -49,6 +52,11 @@ def run():
                 patch('pojia_workbench.messagebox.askyesno', return_value=True), \
                 patch('pojia_workbench.messagebox.askyesnocancel', return_value=True):
             check(len(app.client_tree.get_children()) == 14, '客户端显示 14 个适配入口')
+            check(app.client_tree.winfo_rooty()-app.content.winfo_rooty() < 100,
+                  '客户端列表直接接在工具栏下方，没有占位标题区')
+            check(app.log_panel.winfo_ismapped() and app.log_panel.text.winfo_height() >= 60,
+                  '底部常驻日志面板可见且能显示多行')
+            check(app.log_panel.text.cget('state') == 'disabled', '运行日志只读，不会被误编辑')
             check(all(b.winfo_exists() for b in app.nav.values()), '五个导航入口可用')
             check(len(app.client_switches) == 14, '每个客户端都有独立胶囊开关')
             root.update(); app.position_client_switches()
@@ -61,6 +69,8 @@ def run():
             pump()
             check(app.client_switches['workbuddy'].on and ws.inspect('workbuddy')['written'], '破甲成功后开关变绿并与文件一致')
             check(not ws.inspect('workbuddy_ai')['written'], '单行破甲不会影响其他客户端')
+            check('正在破甲：WorkBuddy' in log_text() and 'WorkBuddy 破甲完成' in log_text(),
+                  '破甲过程与结果实时写入日志面板')
             injected = ws.root('workbuddy')/'rules/01-core.md'
             before_edit = injected.read_bytes()
             injected.write_bytes(before_edit + b'\nUSER EDIT')
@@ -69,10 +79,14 @@ def run():
                   '还原冲突时保留用户修改并保持开关开启')
             check(bool(errors), '还原失败明确提示原因')
             check(error_switch_states[-1] == (True, False, True), '错误弹窗出现前开关已恢复实际状态并解除忙碌')
+            check(bool(app.log_panel.text.tag_ranges('error')) and '安装后发生修改' in log_text(),
+                  '还原错误保留在日志中并使用错误颜色')
             errors.clear(); injected.write_bytes(before_edit)
             click(app.client_switches['workbuddy']); pump()
             check(not app.client_switches['workbuddy'].on, '关闭开关完成此客户端还原')
             check(not (ws.root('workbuddy')/'rules/01-core.md').exists(), '关闭开关实际撤下规则文件')
+            check('正在还原：WorkBuddy' in log_text() and 'WorkBuddy 已还原' in log_text(),
+                  '还原过程与结果保留在日志面板')
             app.client_tree.yview_moveto(1); root.update(); app.position_client_switches()
             check(app.client_switches['copilot'].winfo_ismapped(), '滚动到底部后最后一行开关仍对齐可用')
             ws.root('copilot').rmdir()
@@ -86,8 +100,13 @@ def run():
             rect = app.client_tree.bbox('workbuddy', '开关')
             check(bool(rect) and rect[0]+rect[2] <= app.client_tree.winfo_width()+1 and
                   app.client_switches['workbuddy'].winfo_ismapped(), '小窗口右侧开关仍完整可见')
+            check(app.client_config.winfo_rooty()+app.client_config.winfo_height() <= app.log_panel.winfo_rooty() and
+                  app.buttons['应用客户端'].winfo_ismapped() and app.log_panel.text.winfo_height() >= 60,
+                  '小窗口下客户端配置按钮与多行日志均完整可见')
             root.geometry('1120x820'); root.update()
+            prior_logs = log_text()
             click(app.nav['library'])
+            check(prior_logs in log_text() and app.log_panel.winfo_ismapped(), '切换页面保留日志历史与日志面板')
             check(len(app.record_tree.get_children()) == 39, '词库显示 39 条初始内容')
             app.query.set('测试 边界'); root.update()
             check(0 < len(app.record_tree.get_children()) < 39, '搜索同时匹配正文与多个关键词')
@@ -202,6 +221,19 @@ def run():
                 check(len(archives) == 1 and archives[0].read_bytes() == original_state,
                       '界面还原完整归档旧版 46 条原始记录')
             check(not errors, '完整流程没有界面错误：' + str(errors))
+            import threading
+            worker = threading.Thread(target=lambda: engine.log.info('后台日志验收 5732'))
+            worker.start(); worker.join(timeout=2)
+            check(not worker.is_alive(), '后台日志写入不等待或调用 Tk')
+            deadline = time.time()+2
+            while '后台日志验收 5732' not in log_text() and time.time() < deadline:
+                root.update(); time.sleep(.02)
+            check('后台日志验收 5732' in log_text(), '后台线程日志通过主线程显示')
+            with patch.object(app.log_panel, 'clipboard_clear'), patch.object(app.log_panel, 'clipboard_append') as copied:
+                click(app.log_panel.copy_button)
+                check('后台日志验收 5732' in copied.call_args.args[0], '复制日志包含实际操作与后台记录')
+            click(app.log_panel.clear_button)
+            check(not app.log_panel.lines and not log_text(), '清空只移除面板显示的日志')
         root.destroy()
         print(f'Workbench UI: {len(checks)} checks passed', flush=True)
     return 0

@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import logging
+import os
 import queue
 import threading
 import tkinter as tk
@@ -11,6 +13,7 @@ from pathlib import Path
 import pojia_engine as engine
 from pojia_ui import capsule, FONT_UI, TK_SCALING
 from pojia_workspace import Workspace, SKILL_DIRS, MCP_FILES, redacted
+from pojia_log import LogPanel
 
 from pojia_widgets import (BG, SIDEBAR, CARD, FIELD, FG, MUT, BLUE, BORDER, GREEN, AMBER,
                            Pill, Navigation, ToggleSwitch, apply_style, short_path)
@@ -52,6 +55,7 @@ class Workbench(ExtensionsPage):
         self._style()
         self._layout()
         self.show("clients")
+        self.log_status(engine.APP_NAME + '已就绪')
         self._poll_id = root.after(80, self._poll)
         self._client_refresh_id = root.after(1800, self.poll_client_states)
 
@@ -133,9 +137,8 @@ class Workbench(ExtensionsPage):
             self.button(actions, label, fn, primary, width=100, key=label)
         tk.Frame(workspace, bg=BORDER, height=1).pack(fill='x')
         self.status_var = tk.StringVar(value='先选词条组成预设，预览后应用到客户端。')
-        status = tk.Label(workspace, textvariable=self.status_var, anchor='w', bg=BG, fg=MUT,
-                          font=(FONT_UI, 9), padx=26, pady=10)
-        status.pack(fill='x', side='bottom')
+        self.log_panel = LogPanel(workspace, self.ws.engine.log, self.ws.engine.LOG_DIR / 'pojia.log', self.status_var)
+        self.log_panel.pack(fill='x', side='bottom', padx=26, pady=(10, 14))
         self.content = tk.Frame(workspace, bg=BG)
         self.content.pack(fill='both', expand=True, padx=26, pady=(20, 0))
         self.root.bind('<MouseWheel>', self.scroll_editor, add='+')
@@ -218,6 +221,7 @@ class Workbench(ExtensionsPage):
             self.root.after_cancel(self._switch_position_job)
             self._switch_position_job = None
         self.page = page
+        self.content.pack_configure(pady=(10 if page == 'clients' else 20, 0))
         self.breadcrumb.set("工作台  /  " + {"clients":"客户端", "library":"词库", "presets":"组合预设", "extensions":"技能与 MCP", "backups":"备份与诊断"}[page])
         self.buttons = {k:v for k,v in self.buttons.items() if k.startswith("全部")}
         self.editor_record = None
@@ -229,15 +233,20 @@ class Workbench(ExtensionsPage):
         {"clients": self.clients_page, "library": self.library_page, "presets": self.library_page,
          "extensions": self.extensions_page, "backups": self.backups_page}[page]()
 
+    def log_status(self, message, level=logging.INFO):
+        self.status_var.set(str(message)[:180])
+        self.ws.engine.log.log(level, str(message))
+        self.log_panel.drain()
+
     def error(self, error):
-        self.status_var.set(str(error)[:180])
+        self.log_status(error, logging.ERROR)
         messagebox.showerror("操作未完成", str(error), parent=self.root)
 
     def run(self, message, fn):
         if self.busy:
             self.status_var.set("当前操作处理中，请稍候")
             return
-        self.busy = True; self.status_var.set(message)
+        self.busy = True; self.log_status(message)
         if self.page == 'clients':
             self.position_client_switches()
         def worker():
@@ -248,6 +257,7 @@ class Workbench(ExtensionsPage):
         threading.Thread(target=worker, daemon=True).start()
 
     def _poll(self):
+        self.log_panel.drain()
         try:
             while True:
                 ok, result = self.results.get_nowait()
@@ -258,7 +268,7 @@ class Workbench(ExtensionsPage):
                         self.refresh_clients()
                     if self.page == "backups":
                         self.refresh_backups()
-                    self.status_var.set(result.get("message", str(result)) if isinstance(result, dict) else str(result))
+                    self.log_status(result.get("message", str(result)) if isinstance(result, dict) else str(result))
                 else:
                     if self.page == 'clients':
                         self.refresh_clients()
@@ -297,7 +307,6 @@ class Workbench(ExtensionsPage):
         return selection[0]
 
     def clients_page(self):
-        self.heading("客户端管理", "每行独立控制：打开破甲，关闭还原。也可在下方预览并应用预设。")
         tools = self.row(self.content)
         self.client_query = tk.StringVar()
         self.client_filter = tk.StringVar(value='全部客户端')
@@ -323,7 +332,9 @@ class Workbench(ExtensionsPage):
                     self.client_logos[c['key']] = logo.subsample(max(1, round(logo.width() / 28)))
                 except tk.TclError:
                     pass
-        config = tk.Frame(self.content, bg=CARD, padx=16, pady=12); config.pack(fill="x", pady=(14, 0))
+        config = tk.Frame(self.content, bg=CARD, padx=16, pady=12)
+        config.pack(side='bottom', fill='x', pady=(12, 0), before=self.client_tree.master)
+        self.client_config = config
         self.client_detail_title = self.label(config, '客户端配置', 13)
         self.client_detail_title.pack(anchor='w', pady=(0, 5))
         row = self.row(config)
@@ -511,7 +522,7 @@ class Workbench(ExtensionsPage):
                               variables=json.loads(self.client_variables.get()))
             self.client_dirty = False
             self._client_values = (self.client_path.get(), self.client_preset.get(), self.client_variables.get())
-            self.refresh_clients(); self.status_var.set("配置已保存；点击预览并应用可检查实际修改")
+            self.refresh_clients(); self.log_status("配置已保存；点击预览并应用可检查实际修改")
             return True
         except Exception as ex:
             self.error(ex); return False
@@ -596,7 +607,11 @@ class Workbench(ExtensionsPage):
     def detect_all(self):
         if self.guard():
             try:
-                self.dialog("全部检测 · 文件状态与加载状态分开", json.dumps(self.ws.diagnose(), ensure_ascii=False, indent=2))
+                diagnosis = self.ws.diagnose()
+                clients = diagnosis['clients']
+                self.log_status(f"全部检测完成：发现 {sum(bool(c['detected']) for c in clients)} 个客户端，"
+                                f"规则已写入 {sum(bool(c['written'] or c['legacy']) for c in clients)} 个")
+                self.dialog("全部检测 · 文件状态与加载状态分开", json.dumps(diagnosis, ensure_ascii=False, indent=2))
             except Exception as ex:
                 self.error(ex)
 
@@ -1034,7 +1049,10 @@ class Workbench(ExtensionsPage):
 
 def main():
     root = tk.Tk()
-    Workbench(root)
+    app = Workbench(root)
+    smoke_ms = os.environ.get('POJIA_GUI_SMOKE_MS')
+    if smoke_ms:
+        root.after(int(smoke_ms), app.close)
     root.mainloop()
 
 
