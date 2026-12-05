@@ -130,11 +130,12 @@ class Workbench(ExtensionsPage):
         workspace = tk.Frame(self.root, bg=BG); workspace.pack(fill='both', expand=True)
         header = tk.Frame(workspace, bg=BG, padx=26, pady=17); header.pack(fill='x')
         self.breadcrumb = tk.StringVar(value='工作台  /  客户端')
-        tk.Label(header, textvariable=self.breadcrumb, bg=BG, fg=MUT, font=(FONT_UI, 10)).pack(side='left')
         actions = tk.Frame(header, bg=BG); actions.pack(side='right')
         for label, fn, primary in [('全部破甲', self.apply_all, True), ('全部还原', self.restore_all, False),
                                    ('全部检测', self.detect_all, False)]:
             self.button(actions, label, fn, primary, width=100, key=label)
+        self.header_context = tk.Frame(header, bg=BG)
+        self.header_context.pack(side='left', fill='x', expand=True)
         tk.Frame(workspace, bg=BORDER, height=1).pack(fill='x')
         self.status_var = tk.StringVar(value='先选词条组成预设，预览后应用到客户端。')
         self.log_panel = LogPanel(workspace, self.ws.engine.log, self.ws.engine.LOG_DIR / 'pojia.log', self.status_var)
@@ -223,6 +224,11 @@ class Workbench(ExtensionsPage):
         self.page = page
         self.content.pack_configure(pady=(10 if page == 'clients' else 20, 0))
         self.breadcrumb.set("工作台  /  " + {"clients":"客户端", "library":"词库", "presets":"组合预设", "extensions":"技能与 MCP", "backups":"备份与诊断"}[page])
+        for child in self.header_context.winfo_children():
+            child.destroy()
+        if page != 'clients':
+            tk.Label(self.header_context, textvariable=self.breadcrumb, bg=BG, fg=MUT,
+                     font=(FONT_UI, 10)).pack(side='left')
         self.buttons = {k:v for k,v in self.buttons.items() if k.startswith("全部")}
         self.editor_record = None
         self.status_var.set({"clients":"选择客户端查看配置。应用前可以预览实际差异。", "library":"选择词条编辑正文，也可以导入已有资料。", "presets":"选择词条组成预设，预览完整正文后再应用。", "extensions":"选择技能或 MCP 配置，管理各客户端的扩展。", "backups":"查看操作批次和备份完整性，按时间顺序还原。"}[page])
@@ -310,11 +316,13 @@ class Workbench(ExtensionsPage):
         tools = self.row(self.content)
         self.client_query = tk.StringVar()
         self.client_filter = tk.StringVar(value='全部客户端')
+        self.client_filter_box = ttk.Combobox(self.header_context, textvariable=self.client_filter,
+                     values=['全部客户端', '已检测到目录', '未检测到目录', '规则已写入'], state='readonly', width=15)
+        self.client_filter_box.pack(side='left', padx=(0, 8))
+        self.client_refresh_button = self.button(self.header_context, '重新检测', self.refresh_clients, width=100)
+        self.label(tools, '搜索客户端', 9, True).pack(side='left', padx=(0, 10))
         self.search_entry = ttk.Entry(tools, textvariable=self.client_query, width=28)
-        self.search_entry.pack(side='left', fill='x', expand=True, padx=(0, 10))
-        ttk.Combobox(tools, textvariable=self.client_filter,
-                     values=['全部客户端', '已检测到目录', '未检测到目录', '规则已写入'], state='readonly', width=15).pack(side='left')
-        self.button(tools, '重新检测', self.refresh_clients, width=100)
+        self.search_entry.pack(side='left', fill='x', expand=True)
         self.client_tree = self.tree(self.content, ("客户端", "目录", "预设", "状态", "开关"), (150, 160, 115, 140, 74), height=7)
         self.client_tree.column('开关', width=74, minwidth=74, stretch=False, anchor='center')
         self.client_tree.bind("<<TreeviewSelect>>", self.load_client)
