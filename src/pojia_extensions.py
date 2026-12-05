@@ -36,7 +36,6 @@ def parse_servers(text, allow_empty=True):
 
 class ExtensionsPage:
     def extensions_page(self):
-        self.heading('技能与 MCP', '把技能和工具连接整理到一起，按客户端独立配置。')
         tabs = self.row(self.content)
         self.extension_tabs = {}
         for key, label in [('skills', '技能库'), ('mcp', 'MCP 配置')]:

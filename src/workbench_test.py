@@ -33,6 +33,19 @@ def run():
             for child in widget.winfo_children():
                 yield child
                 yield from descendants(child)
+        def check_page_layout(title):
+            root.update_idletasks()
+            def label_text(widget):
+                variable = widget.cget('textvariable')
+                return root.getvar(variable) if variable else widget.cget('text')
+            labels = [widget for widget in descendants(root)
+                      if isinstance(widget, tk.Label) and label_text(widget) == title]
+            check(len(labels) == 1 and labels[0].master == app.header_context,
+                  f'{title}页面名称只在顶栏显示一次')
+            visible = [widget for widget in app.content.winfo_children() if widget.winfo_ismapped()]
+            first_y = min(widget.winfo_rooty() for widget in visible)
+            check(first_y - app.content.winfo_rooty() < 24,
+                  f'{title}页面内容紧接顶栏，无重复标题占位')
         def pump():
             end = time.time() + 10
             while app.busy and time.time() < end:
@@ -150,6 +163,7 @@ def run():
                       '恢复自动识别清除自定义目录并立即重新检测')
             prior_logs = log_text()
             click(app.nav['library'])
+            check_page_layout('词库')
             root.geometry('920x660'); root.update()
             check(all(visible_within(app.buttons[name], app.editor_footer)
                       for name in ['保存', '另存副本', '生成预览', '编辑历史', '删除']),
@@ -204,8 +218,10 @@ def run():
             click(restore); pump()
             check(not (ws.root('claude') / 'CLAUDE.md').exists(), '界面还原可撤销新建文件')
             click(app.nav['presets'])
+            check_page_layout('组合预设')
             check(all(app.library.get(k)['kind'] == 'preset' for k in app.record_tree.get_children()), '组合页只列组合预设')
             click(app.nav['extensions'])
+            check_page_layout('技能与 MCP')
             check(len(app.skill_tree.get_children()) > 0, '技能页读取原包技能资料')
             check(app.nav['extensions'].active, '侧栏当前页面选中态正确')
             app.nav['extensions'].event_generate('<Enter>'); app.nav['extensions'].event_generate('<Leave>'); root.update()
@@ -247,6 +263,7 @@ def run():
             check(visible_within(app.mcp_apply, app.content) and app.mcp_text.winfo_height() >= 40,
                   '小窗口 MCP 编辑器与底部预览按钮同时可见')
             click(app.nav['backups'])
+            check_page_layout('备份与诊断')
             check(len(app.backup_tree.get_children()) == 2, '备份页显示独立开关与预设操作批次')
             check(all(visible_within(w, app.content) for w in descendants(app.content) if isinstance(w, Pill)),
                   '小窗口备份页操作栏不会被列表挤出')

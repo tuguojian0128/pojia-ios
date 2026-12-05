@@ -134,7 +134,7 @@ class Workbench(ExtensionsPage):
         self.label(bottom, 'v' + engine.APP_VER, 9, True).pack(anchor='w', pady=(6, 0))
         workspace = tk.Frame(self.root, bg=BG); workspace.pack(fill='both', expand=True)
         header = tk.Frame(workspace, bg=BG, padx=24, pady=12); header.pack(fill='x')
-        self.breadcrumb = tk.StringVar(value='工作台  /  客户端')
+        self.page_title = tk.StringVar(value='')
         actions = tk.Frame(header, bg=BG); actions.pack(side='right')
         for label, fn, primary in [('全部破甲', self.apply_all, True), ('全部还原', self.restore_all, False),
                                    ('全部检测', self.detect_all, False)]:
@@ -160,10 +160,6 @@ class Workbench(ExtensionsPage):
         height = max(210, min(300, int(self.root.winfo_height() * .34))) if self.page == 'clients' else 140
         if self.log_panel.cget('height') != height:
             self.log_panel.configure(height=height)
-
-    def heading(self, title, description):
-        self.label(self.content, title, 16).pack(anchor='w')
-        self.label(self.content, description, 9, True).pack(anchor='w', pady=(4, 10))
 
     def shortcut_save(self, _=None):
         if self.page in {'library', 'presets'}:
@@ -238,13 +234,13 @@ class Workbench(ExtensionsPage):
         self.page = page
         self.dismiss_client_settings()
         self.resize_log_panel()
-        self.content.pack_configure(pady=(12 if page == 'clients' else 16, 0))
-        self.breadcrumb.set("工作台  /  " + {"clients":"客户端", "library":"词库", "presets":"组合预设", "extensions":"技能与 MCP", "backups":"备份与诊断"}[page])
+        self.content.pack_configure(pady=(12, 0))
+        self.page_title.set({"clients":"客户端", "library":"词库", "presets":"组合预设", "extensions":"技能与 MCP", "backups":"备份与诊断"}[page])
         for child in self.header_context.winfo_children():
             child.destroy()
         if page != 'clients':
-            tk.Label(self.header_context, textvariable=self.breadcrumb, bg=BG, fg=MUT,
-                     font=(FONT_UI, 10)).pack(side='left')
+            tk.Label(self.header_context, textvariable=self.page_title, bg=BG, fg=FG,
+                     font=(FONT_UI, 14, 'bold')).pack(side='left')
         self.buttons = {k:v for k,v in self.buttons.items() if k.startswith("全部")}
         self.editor_record = None
         self.status_var.set({"clients":"目录自动识别；单击目录可修改，单击预设可配置。", "library":"选择词条编辑正文，也可以导入已有资料。", "presets":"选择词条组成预设，预览完整正文后再应用。", "extensions":"选择技能或 MCP 配置，管理各客户端的扩展。", "backups":"查看操作批次和备份完整性，按时间顺序还原。"}[page])
@@ -783,7 +779,6 @@ class Workbench(ExtensionsPage):
                 self.error(ex)
 
     def library_page(self):
-        self.heading("组合预设" if self.page == "presets" else "词库", "把常用表达整理成词条，让每次交付都有自己的标准。")
         tools = self.row(self.content)
         self.query = tk.StringVar(); self.category = tk.StringVar(value="全部分类")
         self.record_kind = tk.StringVar(value="组合预设" if self.page == "presets" else "全部类型")
@@ -1169,7 +1164,6 @@ class Workbench(ExtensionsPage):
         menu.tk_popup(button.winfo_rootx(), button.winfo_rooty() + 36)
 
     def backups_page(self):
-        self.heading("备份与诊断", "每次修改都有记录，检查备份后再还原。")
         self.backup_tree = self.tree(self.content, ("时间", "客户端", "操作", "状态", "文件"), (175, 110, 150, 110, 65))
         row = self.row(self.content)
         row.pack_configure(side='bottom', before=self.backup_tree.master)
