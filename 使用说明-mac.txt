@@ -62,8 +62,14 @@ Apple Silicon（M 系列）Mac，arm64。
 【支持的客户端入口】
 WorkBuddy / WorkBuddy AI / DeepSeek Harness / Codex / Claude Code
 Grok / Gemini / Antigravity / GLM-ZCode
-Cursor / OpenCode / Qwen Code / Cline / Copilot CLI（共 14 个入口）
+Cursor / OpenCode / Qwen Code / Cline / Copilot CLI / 豆包（共 15 个入口）
 未找到配置目录的客户端显示「未检测到安装目录」。
+
+【豆包】
+适用于豆包「本地工作任务」，普通聊天的加载情况未验证。
+默认选用「工程交付」预设，也可在下方选择其它词库组合。
+打开开关安装独立的志鹏用户技能，重开本地工作任务并发送「志鹏」调用。
+关闭只还原该技能，保留其它技能和聊天数据。
 
 【日志】
 窗口下方常驻多行运行日志，带时间显示，滚轮可翻阅。

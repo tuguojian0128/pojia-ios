@@ -497,6 +497,41 @@ class WorkspaceTests(unittest.TestCase):
             self.assertEqual(engine.read_state(key),first)
             self.assertEqual(len(first),23)
 
+    def test_doubao_skill_switch_preserves_other_skills_and_restores(self):
+        root = self.ws.root('doubao')
+        user_skill = root/'.user_skills/my-skill/SKILL.md'
+        user_skill.parent.mkdir(parents=True)
+        user_skill.write_text('USER SKILL\n')
+        built_in = root/'.skills/original/SKILL.md'
+        built_in.parent.mkdir(parents=True); built_in.write_text('BUILTIN\n')
+        result = self.ws.set_rules_enabled('doubao', True)
+        target = root/'.user_skills/zhipeng-pojia/SKILL.md'
+        installed = target.read_text()
+        self.assertEqual(result['changed'], 1)
+        self.assertTrue(installed.startswith('---\nname: zhipeng-pojia\ndescription:'))
+        self.assertIn('志鹏', installed)
+        self.assertIn(self.lib.compose('preset.engineering', client='doubao')['text'], installed)
+        self.assertTrue(self.ws.inspect('doubao')['written'])
+        self.assertFalse((root/'AGENTS.md').exists())
+        self.ws.set_rules_enabled('doubao', False)
+        self.assertFalse(target.exists())
+        self.assertEqual(user_skill.read_text(), 'USER SKILL\n')
+        self.assertEqual(built_in.read_text(), 'BUILTIN\n')
+        self.assertIn('本地工作任务', self.ws.inspect('doubao')['usage'])
+
+    def test_doubao_skill_collision_and_manual_edits_stop_changes(self):
+        target = self.ws.root('doubao')/'.user_skills/zhipeng-pojia/SKILL.md'
+        target.parent.mkdir(parents=True); target.write_text('EXISTING USER FILE\n')
+        with self.assertRaisesRegex(ValueError, '已有其他内容'):
+            self.ws.set_rules_enabled('doubao', True)
+        self.assertEqual(target.read_text(), 'EXISTING USER FILE\n')
+        target.unlink()
+        self.ws.set_rules_enabled('doubao', True)
+        target.write_text(target.read_text()+'\nUSER EDIT\n')
+        with self.assertRaisesRegex(ValueError, '发生修改'):
+            self.ws.set_rules_enabled('doubao', False)
+        self.assertTrue(target.read_text().endswith('USER EDIT\n'))
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

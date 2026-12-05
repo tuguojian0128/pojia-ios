@@ -57,8 +57,8 @@ def run():
         with patch('pojia_workbench.messagebox.showerror', side_effect=capture_error), \
                 patch('pojia_workbench.messagebox.askyesno', return_value=True), \
                 patch('pojia_workbench.messagebox.askyesnocancel', return_value=True):
-            check(len(app.client_tree.get_children()) == 14, '客户端显示 14 个适配入口')
-            check(set(app.client_logos) == {c['key'] for c in ws.clients}, '14 个客户端均加载对应图标，无缺失资源')
+            check(len(app.client_tree.get_children()) == 15, '客户端显示 15 个适配入口')
+            check(set(app.client_logos) == {c['key'] for c in ws.clients}, '15 个客户端均加载对应图标，无缺失资源')
             check(all(image.width() == image.height() == 28 for image in app.client_logos.values()),
                   '客户端图标统一以 28 像素显示')
             check(all(app.client_tree.item(key, 'image') == (str(app.client_logos[key]),)
@@ -70,7 +70,7 @@ def run():
                   '底部常驻日志面板可见且能显示多行')
             check(app.log_panel.text.cget('state') == 'disabled', '运行日志只读，不会被误编辑')
             check(all(b.winfo_exists() for b in app.nav.values()), '五个导航入口可用')
-            check(len(app.client_switches) == 14, '每个客户端都有独立胶囊开关')
+            check(len(app.client_switches) == 15, '每个客户端都有独立胶囊开关')
             root.update(); app.position_client_switches()
             first_switch = app.client_switches['workbuddy']
             check(first_switch.winfo_ismapped() and not first_switch.on, '首行开关可见且初始为关闭')
@@ -250,6 +250,16 @@ def run():
                 archives = list((ws.home/'legacy-state-archive').glob('workbuddy-*.json'))
                 check(len(archives) == 1 and archives[0].read_bytes() == original_state,
                       '界面还原完整归档旧版 46 条原始记录')
+            app.client_tree.see('doubao'); app.client_tree.selection_set('doubao')
+            root.update(); app.position_client_switches()
+            check('本地工作任务' in app.client_usage.cget('text') and app.client_usage.winfo_ismapped(),
+                  '豆包配置明确显示本地工作任务范围与调用方式')
+            click(app.client_switches['doubao']); pump()
+            doubao_skill = ws.root('doubao')/'.user_skills/zhipeng-pojia/SKILL.md'
+            check(app.client_switches['doubao'].on and doubao_skill.is_file() and 'name: zhipeng-pojia' in doubao_skill.read_text(),
+                  '豆包独立开关将默认预设安装为用户技能')
+            click(app.client_switches['doubao']); pump()
+            check(not app.client_switches['doubao'].on and not doubao_skill.exists(), '豆包关闭开关还原所安装的技能')
             check(not errors, '完整流程没有界面错误：' + str(errors))
             import threading
             worker = threading.Thread(target=lambda: engine.log.info('后台日志验收 5732'))

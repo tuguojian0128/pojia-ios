@@ -10,7 +10,7 @@
 
 - 左侧切换客户端、词库、组合预设、技能与 MCP、备份与诊断。
 - 顶部提供「全部破甲 / 全部还原 / 全部检测」胶囊按钮。
-- 客户端页直接显示搜索栏和 14 个入口，每行独立开关：开即破甲、关即还原。
+- 客户端页直接显示搜索栏和 15 个入口，每行独立开关：开即破甲、关即还原。
 - 底部常驻多行运行日志，支持滚动、复制和清空显示，错误使用醒目颜色；切换页面保留历史。
 - 后台线程通过队列传递结果与日志，只有主线程调用 Tk。
 
@@ -34,7 +34,7 @@ CLI="/Applications/志鹏破甲器.app/Contents/MacOS/志鹏破甲器"
 "$CLI" --export-log "$HOME/Desktop/pojia-logs/"
 ```
 
-`--workspace-status` 输出当前 14 个工作台入口及批次诊断。`--status`、`--selfcheck`、`--inject`、`--restore` 保留旧引擎行为，针对原有 9 个客户端及其公共资源。`--selfcheck` 在存在应安装但未安装的文件时返回退出码 1。
+`--workspace-status` 输出当前 15 个工作台入口及批次诊断。`--status`、`--selfcheck`、`--inject`、`--restore` 保留旧引擎行为，针对原有 9 个客户端及其公共资源。`--selfcheck` 在存在应安装但未安装的文件时返回退出码 1。
 
 `--root` 可覆盖旧引擎单个客户端目录，`--target-root` 用于临时夹具测试。`--gui` 保留旧版兼容界面；双击应用或不带参数启动的是词库工作台。
 
@@ -58,8 +58,11 @@ CLI="/Applications/志鹏破甲器.app/Contents/MacOS/志鹏破甲器"
 | Qwen Code | `~/.qwen` | `QWEN.md` |
 | Cline | `~/Documents/Cline` | `Rules/pojia.md` |
 | Copilot CLI | `~/.copilot` | `copilot-instructions.md` |
+| 豆包 | `~/Library/Application Support/Doubao/Default/.doubao/agent_mode/workspace` | `.user_skills/zhipeng-pojia/SKILL.md` |
 
 新增 5 个入口需先选择词库预设；原有入口可选择「原包规则」。目录检测、文件写入和真实客户端加载分别核实；适配回归使用临时目录，尚未逐一验证所有真实客户端版本。
+
+豆包另提供本地工作任务适配，默认选择「工程交付」预设，将组合写为带 name / description 元数据的用户技能。仅管理独立技能目录，保留其它用户技能和内置技能。普通聊天的加载未验证，详细接入证据见 [豆包适配说明](docs/adapters/doubao.md)。
 
 ## 数据与还原
 

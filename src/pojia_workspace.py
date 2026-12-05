@@ -23,6 +23,8 @@ EXTRA = [
     ("qwen", "Qwen Code", "~/.qwen", "QWEN.md"),
     ("cline", "Cline", "~/Documents/Cline", "Rules/pojia.md"),
     ("copilot", "Copilot CLI", "~/.copilot", "copilot-instructions.md"),
+    ("doubao", "豆包", "~/Library/Application Support/Doubao/Default/.doubao/agent_mode/workspace",
+     ".user_skills/zhipeng-pojia/SKILL.md"),
 ]
 PRESET_FILES = {"workbuddy": "rules/pojia-preset.md", "workbuddy_ai": "rules/pojia-preset.md",
                 "dsh": "AGENTS.md", "codex": "AGENTS.md", "claude": "CLAUDE.md",
@@ -106,6 +108,8 @@ class Workspace:
         self.clients = list(engine.seats_of(engine.load_config())) + [
             {"key": k, "name": n, "roots": [r], "targets": [], "mode": "preset",
              "preset_file": dest, "icon": n[0], "logo": k} for k, n, r, dest in EXTRA]
+        self.settings['clients'].setdefault('doubao', {'preset': 'preset.engineering'})
+        self.client('doubao')['usage'] = '用于豆包本地工作任务：写入志鹏技能；重开工作任务，发送「志鹏」调用。普通聊天的加载情况未验证。'
 
     @contextlib.contextmanager
     def locked(self):
@@ -228,6 +232,19 @@ class Workspace:
             body = result["text"]
             dest = PRESET_FILES[key]
             current = base_text(dest).decode("utf-8-sig")
+            if key == 'doubao':
+                # Doubao's native USER skill watcher scans .user_skills, not a
+                # fabricated global AGENTS.md. Keep a dedicated skill namespace.
+                if current and BEGIN not in current:
+                    raise ValueError('豆包志鹏技能目录已有其他内容，请先检查或选择其他工作区')
+                header = ('---\nname: zhipeng-pojia\n'
+                          'description: 用户发送“志鹏”或明确请求使用志鹏预设处理本地工作任务时调用，按所选工作流执行与交付。\n'
+                          '---\n\n')
+                current = ''
+                changes = reconcile([self.change(key, dest, (header + marked(current, body)).encode('utf-8'))])
+                for change in changes:
+                    change.update(preset=preset, compiled_hash=result['sha256'])
+                return changes
             if key == "cursor":
                 # A dedicated rule file, without replacing the user's general settings.
                 if not current.startswith('---\n'):
@@ -474,7 +491,7 @@ class Workspace:
         return {"client": key, "name": self.client(key)["name"], "root": str(root),
                 "detected": root.is_dir(), "written": written, "legacy": bool(old.get("injected")),
                 "files": checks, "loaded": loaded, "tested": "未进行模型效果测试",
-                "preset_error": preset_error,
+                "preset_error": preset_error, "usage": self.client(key).get('usage', ''),
                 "needs_apply": bool(relevant) and not written,
                 "rules_active": any(r['after'] is not None and Path(r['path']).is_file() for r in relevant),
                 "preset": self.settings["clients"].get(key, {}).get("preset", ""),

@@ -357,6 +357,8 @@ class Workbench(ExtensionsPage):
         self.client_detail_title.pack(side='left')
         self.client_detail_badge = StatusBadge(title)
         self.client_detail_badge.pack(side='right')
+        self.client_usage = self.label(config, '', 9, True)
+        self.client_usage.bind('<Configure>', lambda e: self.client_usage.configure(wraplength=max(280, e.width)))
         row = self.row(config)
         self.label(row, "配置目录", muted=True).pack(side="left", padx=(0, 10))
         self.client_path = tk.StringVar()
@@ -548,6 +550,12 @@ class Workbench(ExtensionsPage):
             self._client_values = (self.client_path.get(), self.client_preset.get(), self.client_variables.get())
             self.client_dirty = False
             self.client_detail_title.configure(text=self.ws.client(key)['name'] + '  配置')
+            usage = self.ws.client(key).get('usage', '')
+            self.client_usage.configure(text=usage)
+            if usage:
+                self.client_usage.pack(fill='x', after=self.client_detail_title.master, pady=(0, 5))
+            else:
+                self.client_usage.pack_forget()
             self.update_client_summary()
         except ValueError:
             pass

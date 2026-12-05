@@ -17,6 +17,7 @@
 | Qwen Code | qwen.png | [QwenLM 官方仓库应用图标](https://github.com/QwenLM/qwen-code/blob/cc8f3330a4188a8a2772c213ca1272e3667e8503/packages/desktop/src-tauri/icons/128x128.png) |
 | Cline | cline.png | [Cline 官方仓库品牌图标](https://github.com/cline/cline/blob/fa6a3452b84b64cf6b04c59aebdb42f1386c540a/assets/branding/cline-app-icon.png) |
 | Copilot CLI | copilot.svg | [GitHub 官方 Octicons Copilot 图标](https://github.com/primer/octicons/blob/3373ca66d742139a82ba6cac8e25bde287b79c15/icons/copilot-24.svg)，[MIT 许可](LICENSE-octicons.txt) |
+| 豆包 | doubao.png | 本机豆包 2.38.20 `/Applications/Doubao.app/Contents/Resources/app.icns`，标识 `com.bot.pc.doubao` |
 
 WorkBuddy 的两个席位共用同一产品图标。图标随应用打包，运行时无需下载。
 

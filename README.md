@@ -16,7 +16,7 @@
 
 ## 新增：词库工作台
 
-v1.0.2 提供统一离线工作台，重点完善词汇与预设管理：39 条原创词条/术语/组合、原包资料检索、编辑历史、回收站、变量填写、组合顺序与导入导出。新增 5 个客户端适配，连同原有入口共 14 个；技能/MCP、批次备份和诊断也在同一窗口管理。客户端页采用紧凑布局，底部常驻运行日志。
+v1.0.2 提供统一离线工作台，重点完善词汇与预设管理：39 条原创词条/术语/组合、原包资料检索、编辑历史、回收站、变量填写、组合顺序与导入导出。连同豆包本地工作任务，共 15 个客户端入口；技能/MCP、批次备份和诊断也在同一窗口管理。客户端页采用紧凑布局，底部常驻运行日志。
 
 完整操作步骤见 [词库工作台使用说明](docs/词库工作台使用说明.md)。客户端适配已通过临时目录回归，真实客户端加载需单独核实。
 
@@ -59,7 +59,7 @@ v1.0.2 提供统一离线工作台，重点完善词汇与预设管理：39 条�
 | 每行胶囊开关 | 打开即破甲、关闭即还原，只控制该客户端的规则 |
 | 复制日志 / 清空 | 复制运行日志，或清空面板显示；日志文件继续保留 |
 
-界面列出 14 个客户端入口：WorkBuddy、WorkBuddy AI、DeepSeek Harness、Codex、Claude Code、Grok、Gemini、Antigravity、GLM / ZCode、Cursor、OpenCode、Qwen Code、Cline、Copilot CLI。列表与默认路径见 [技术说明](README-mac.md)。
+界面列出 15 个客户端入口：WorkBuddy、WorkBuddy AI、DeepSeek Harness、Codex、Claude Code、Grok、Gemini、Antigravity、GLM / ZCode、Cursor、OpenCode、Qwen Code、Cline、Copilot CLI、豆包。豆包适用于本地工作任务：打开开关安装志鹏技能，重开工作任务后发送「志鹏」调用，普通聊天的加载情况未验证。列表与默认路径见 [技术说明](README-mac.md)。
 
 ## 还原与数据
 
