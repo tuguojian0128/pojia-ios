@@ -16,7 +16,7 @@ from pojia_workspace import Workspace, SKILL_DIRS, MCP_FILES, redacted
 from pojia_log import LogPanel
 
 from pojia_widgets import (BG, SIDEBAR, CARD, FIELD, FG, MUT, BLUE, BORDER, GREEN, AMBER,
-                           ROW_ALT, SELECT, Pill, Navigation, ToggleSwitch, SearchField, StatusBadge,
+                           ROW_ALT, SELECT, Pill, Navigation, ToggleSwitch, SearchField,
                            apply_style, short_path)
 
 KINDS = {"phrase": "词条", "term": "术语", "preset": "组合预设", "resource": "原包资料"}
@@ -43,6 +43,8 @@ class Workbench(ExtensionsPage):
         self.extension_key = "claude"
         self.last_client = "workbuddy"
         self.client_dirty = False
+        self.client_settings_window = None
+        self.client_path_window = None
         self._loading_client = False
         self._client_values = None
         self.buttons, self.nav = {}, {}
@@ -148,6 +150,14 @@ class Workbench(ExtensionsPage):
         self.root.bind('<Control-s>', self.shortcut_save)
         self.root.bind('<Command-f>', self.shortcut_search)
         self.root.bind('<Control-f>', self.shortcut_search)
+        self.root.bind('<Configure>', self.resize_log_panel, add='+')
+
+    def resize_log_panel(self, event=None):
+        if event is not None and event.widget is not self.root:
+            return
+        height = max(210, min(300, int(self.root.winfo_height() * .34))) if self.page == 'clients' else 140
+        if self.log_panel.cget('height') != height:
+            self.log_panel.configure(height=height)
 
     def heading(self, title, description):
         self.label(self.content, title, 16).pack(anchor='w')
@@ -159,7 +169,8 @@ class Workbench(ExtensionsPage):
         elif self.page == 'extensions' and getattr(self, 'extension_tab', '') == 'mcp':
             self.save_mcp_draft()
         elif self.page == 'clients':
-            self.save_client()
+            if self.client_settings_window and self.client_settings_window.winfo_exists():
+                self.save_client()
         return 'break'
 
     def shortcut_search(self, _=None):
@@ -223,6 +234,8 @@ class Workbench(ExtensionsPage):
             self.root.after_cancel(self._switch_position_job)
             self._switch_position_job = None
         self.page = page
+        self.dismiss_client_settings()
+        self.resize_log_panel()
         self.content.pack_configure(pady=(12 if page == 'clients' else 16, 0))
         self.breadcrumb.set("工作台  /  " + {"clients":"客户端", "library":"词库", "presets":"组合预设", "extensions":"技能与 MCP", "backups":"备份与诊断"}[page])
         for child in self.header_context.winfo_children():
@@ -232,7 +245,7 @@ class Workbench(ExtensionsPage):
                      font=(FONT_UI, 10)).pack(side='left')
         self.buttons = {k:v for k,v in self.buttons.items() if k.startswith("全部")}
         self.editor_record = None
-        self.status_var.set({"clients":"选择客户端查看配置。应用前可以预览实际差异。", "library":"选择词条编辑正文，也可以导入已有资料。", "presets":"选择词条组成预设，预览完整正文后再应用。", "extensions":"选择技能或 MCP 配置，管理各客户端的扩展。", "backups":"查看操作批次和备份完整性，按时间顺序还原。"}[page])
+        self.status_var.set({"clients":"目录自动识别；单击目录可修改，单击预设可配置。", "library":"选择词条编辑正文，也可以导入已有资料。", "presets":"选择词条组成预设，预览完整正文后再应用。", "extensions":"选择技能或 MCP 配置，管理各客户端的扩展。", "backups":"查看操作批次和备份完整性，按时间顺序还原。"}[page])
         for child in self.content.winfo_children():
             child.destroy()
         for key, button in self.nav.items():
@@ -331,6 +344,10 @@ class Workbench(ExtensionsPage):
         self.client_tree.bind("<<TreeviewSelect>>", self.load_client)
         self.client_tree.bind('<<TreeviewSelect>>', lambda _: self.schedule_client_switches(), add='+')
         self.client_tree.bind('<Configure>', lambda _: self.schedule_client_switches(), add='+')
+        self.client_tree.bind('<Button-1>', self.client_cell_clicked, add='+')
+        self.client_tree.bind('<Motion>', self.client_cell_hover)
+        self.client_tree.bind('<Leave>', lambda _: self.client_tree.configure(cursor=''))
+        self.client_tree.bind('<Return>', lambda _: self.open_client_settings())
         self.client_tree.configure(show="tree headings")
         self.client_tree.column('#0', width=54, minwidth=54, stretch=False)
         self.client_tree.heading('#0', text='')
@@ -348,37 +365,16 @@ class Workbench(ExtensionsPage):
                     engine.log.warning('%s 图标读取失败：%s', c['name'], ex)
             else:
                 engine.log.warning('%s 图标资源缺失：%s', c['name'], path.name)
-        config = tk.Frame(self.content, bg=CARD, padx=16, pady=10,
-                          highlightthickness=1, highlightbackground=BORDER)
-        config.pack(side='bottom', fill='x', pady=(12, 0), before=self.client_tree.master)
-        self.client_config = config
-        title = self.row(config)
-        self.client_detail_title = self.label(title, '客户端配置', 12)
-        self.client_detail_title.pack(side='left')
-        self.client_detail_badge = StatusBadge(title)
-        self.client_detail_badge.pack(side='right')
-        self.client_usage = self.label(config, '', 9, True)
-        self.client_usage.bind('<Configure>', lambda e: self.client_usage.configure(wraplength=max(280, e.width)))
-        row = self.row(config)
-        self.label(row, "配置目录", muted=True).pack(side="left", padx=(0, 10))
+        footer = self.row(self.content)
+        footer.pack_configure(side='bottom', before=self.client_tree.master)
+        self.button(footer, '客户端设置', self.open_client_settings, width=108, key='客户端设置').pack_configure(side='right', padx=0)
+        self.client_usage = self.label(footer, '', 9, True)
+        self.client_usage.configure(width=1)
+        self.client_usage.pack(side='left', fill='x', expand=True, padx=(0, 10))
         self.client_path = tk.StringVar()
-        ttk.Entry(row, textvariable=self.client_path).pack(side="left", fill="x", expand=True, padx=(0, 6))
-        self.button(row, "选择目录", self.choose_root, width=90)
-        self.button(row, "自动路径", lambda: self.client_path.set(""), width=90)
-        row = self.row(config)
-        self.label(row, "当前预设", muted=True).pack(side="left", padx=(0, 10))
         self.client_preset = tk.StringVar()
         self.preset_choices = {"原包规则": "", **{r["name"] + " · " + r["id"][:12]: r["id"] for r in self.library.list(kind="preset")}}
-        ttk.Combobox(row, textvariable=self.client_preset, values=list(self.preset_choices), state="readonly").pack(side="left", fill="x", expand=True)
-        self.label(row, "变量 JSON", muted=True).pack(side="left", padx=9)
         self.client_variables = tk.StringVar(value="{}")
-        ttk.Entry(row, textvariable=self.client_variables, width=30).pack(side="left")
-        row = self.row(config)
-        self.button(row, "保存配置", self.save_client, key="保存客户端")
-        self.button(row, "预览并应用", self.apply_selected, True, width=120, key="应用客户端")
-        self.button(row, "还原此客户端", self.restore_selected, width=120)
-        self.button(row, "详细检测", self.inspect_selected)
-        self.button(row, "核实加载", self.loading_evidence, width=90)
         self.client_query.trace_add('write', lambda *_: self.refresh_clients())
         self.client_filter.trace_add('write', lambda *_: self.refresh_clients())
         for var in [self.client_path, self.client_preset, self.client_variables]:
@@ -426,7 +422,7 @@ class Workbench(ExtensionsPage):
             self.client_tree.selection_set(self.last_client)
         elif self.client_tree.get_children() and not self.client_dirty:
             self.client_tree.selection_set(self.client_tree.get_children()[0])
-        self.status_var.set(f'显示 {count} 个客户端 · 完整目录可在下方配置中查看')
+        self.status_var.set(f'显示 {count} 个客户端 · 单击目录修改路径，单击预设打开设置')
         if count:
             self.client_empty.place_forget()
         else:
@@ -439,12 +435,6 @@ class Workbench(ExtensionsPage):
         self.client_summary.set(f"{len(self.client_states)} 个客户端  ·  "
                                 f"{sum(bool(i['detected']) for i in infos)} 已发现  ·  "
                                 f"{sum(self.client_rules_on(i) for i in infos)} 已启用")
-        info = self.client_all_states.get(self.last_client)
-        if info and getattr(self, 'client_detail_badge', None):
-            text = '已写入 · 待核实加载' if info['written'] else '有变更 · 待应用' if info['needs_apply'] else \
-                '原包规则已存在' if info['legacy'] else '可以配置' if info['detected'] else '未找到目录'
-            tone = 'success' if self.client_rules_on(info) else 'muted' if info['detected'] else 'warning'
-            self.client_detail_badge.set(text, tone)
 
     @staticmethod
     def client_rules_on(info):
@@ -543,29 +533,151 @@ class Workbench(ExtensionsPage):
             self.last_client = key
             self._loading_client = True
             setting = self.ws.settings['clients'].get(key, {})
-            self.client_path.set(setting.get('root', '') or str(self.ws.root(key)))
+            self.client_path.set(setting.get('root', ''))
             choice = next((n for n, k in self.preset_choices.items() if k == setting.get('preset', '')), '原包规则')
             self.client_preset.set(choice)
             self.client_variables.set(json.dumps(setting.get('variables', {}), ensure_ascii=False))
             self._client_values = (self.client_path.get(), self.client_preset.get(), self.client_variables.get())
             self.client_dirty = False
-            self.client_detail_title.configure(text=self.ws.client(key)['name'] + '  配置')
             usage = self.ws.client(key).get('usage', '')
-            self.client_usage.configure(text=usage)
-            if usage:
-                self.client_usage.pack(fill='x', after=self.client_detail_title.master, pady=(0, 5))
-            else:
-                self.client_usage.pack_forget()
+            self.client_usage.configure(text=usage or '路径自动识别 · 单击目录修改路径 · 单击预设打开设置')
             self.update_client_summary()
         except ValueError:
             pass
         finally:
             self._loading_client = False
 
-    def choose_root(self):
-        path = filedialog.askdirectory(parent=self.root, title="选择客户端配置目录")
-        if path:
-            self.client_path.set(path)
+    def client_cell_hover(self, event):
+        editable = self.client_tree.identify_region(event.x, event.y) == 'cell' and \
+            self.client_tree.identify_column(event.x) in {'#2', '#3'}
+        self.client_tree.configure(cursor='hand2' if editable and not self.busy else '')
+
+    def client_cell_clicked(self, event):
+        tree = self.client_tree
+        key, column = tree.identify_row(event.y), tree.identify_column(event.x)
+        if key and tree.identify_region(event.x, event.y) == 'cell' and column in {'#2', '#3'}:
+            if column == '#2':
+                self.edit_client_path(key)
+            else:
+                self.open_client_settings(key)
+            return 'break'
+
+    def select_client_for_edit(self, key=None):
+        if not self.guard():
+            return None
+        key = key or self.selected_client()
+        self.client_tree.selection_set(key)
+        self.load_client()
+        return key
+
+    def edit_client_path(self, key=None):
+        try:
+            key = self.select_client_for_edit(key)
+            if key is None:
+                return
+            if self.client_path_window and self.client_path_window.winfo_exists():
+                self.client_path_window.lift(); return
+            win = tk.Toplevel(self.root)
+            self.client_path_window = win
+            win.title(self.ws.client(key)['name'] + ' · 配置目录')
+            win.configure(bg=BG); win.geometry('650x250'); win.minsize(540, 250)
+            win.transient(self.root); win.grab_set()
+            shell = tk.Frame(win, bg=BG, padx=22, pady=18); shell.pack(fill='both', expand=True)
+            self.label(shell, '配置目录', 14).pack(anchor='w')
+            self.label(shell, '默认自动识别，也可指定实际使用的客户端配置目录。', 9, True).pack(anchor='w', pady=(6, 10))
+            automatic = str(self.ws.automatic_root(key).expanduser().absolute())
+            self.path_draft = tk.StringVar(value=str(self.ws.root(key)))
+            row = self.row(shell)
+            entry = ttk.Entry(row, textvariable=self.path_draft)
+            entry.pack(side='left', fill='x', expand=True, padx=(0, 8))
+            def browse():
+                current = Path(self.path_draft.get()).expanduser()
+                chosen = filedialog.askdirectory(parent=win, title='选择客户端配置目录',
+                                                initialdir=str(current) if current.is_dir() else str(Path.home()))
+                if chosen:
+                    self.path_draft.set(chosen)
+            self.button(row, '选择文件夹', browse, width=100)
+            automatic_label = self.label(shell, '自动识别：' + automatic, 9, True)
+            automatic_label.configure(wraplength=590)
+            automatic_label.pack(fill='x', pady=(3, 10))
+            actions = self.row(shell)
+            def close():
+                self.client_path_window = None
+                win.destroy()
+            def save():
+                try:
+                    raw = self.path_draft.get().strip()
+                    path = Path(raw).expanduser().absolute() if raw else Path(automatic)
+                    if raw and path != Path(automatic) and not path.is_dir():
+                        raise ValueError('选择的配置目录不存在，请选择已有文件夹')
+                    self.ws.configure(key, root='' if path == Path(automatic) else str(path))
+                    self.client_dirty = False
+                    self.load_client(); self.refresh_clients()
+                    self.log_status(self.ws.client(key)['name'] + '：已保存配置目录 ' + str(self.ws.root(key)))
+                    close()
+                except Exception as ex:
+                    self.error(ex)
+            self.path_auto_button = self.button(actions, '恢复自动识别', lambda: self.path_draft.set(automatic), width=126)
+            self.path_save_button = self.button(actions, '保存路径', save, True, width=100)
+            self.path_cancel_button = self.button(actions, '取消', close, width=76)
+            win.protocol('WM_DELETE_WINDOW', close)
+            entry.focus_set(); entry.selection_range(0, 'end')
+        except Exception as ex:
+            self.error(ex)
+
+    def dismiss_client_settings(self):
+        win = self.client_settings_window
+        self.client_settings_window = None
+        if win and win.winfo_exists():
+            win.destroy()
+
+    def open_client_settings(self, key=None):
+        try:
+            key = self.select_client_for_edit(key)
+            if key is None:
+                return
+            if self.client_settings_window and self.client_settings_window.winfo_exists():
+                self.client_settings_window.lift(); return
+            win = tk.Toplevel(self.root)
+            self.client_settings_window = win
+            win.title(self.ws.client(key)['name'] + ' · 客户端设置')
+            win.configure(bg=BG); win.geometry('650x340'); win.minsize(580, 340)
+            win.transient(self.root); win.grab_set()
+            shell = tk.Frame(win, bg=BG, padx=22, pady=18); shell.pack(fill='both', expand=True)
+            self.label(shell, self.ws.client(key)['name'] + '  设置', 14).pack(anchor='w')
+            path_label = self.label(shell, '配置目录：' + str(self.ws.root(key)), 9, True)
+            path_label.configure(wraplength=590)
+            path_label.pack(fill='x', pady=(8, 10))
+            usage = self.ws.client(key).get('usage', '')
+            if usage:
+                label = self.label(shell, usage, 9, True); label.configure(wraplength=590)
+                label.pack(fill='x', pady=(0, 8))
+            row = self.row(shell)
+            self.label(row, '当前预设', 9, True).pack(side='left', padx=(0, 10))
+            ttk.Combobox(row, textvariable=self.client_preset, values=list(self.preset_choices),
+                         state='readonly').pack(side='left', fill='x', expand=True)
+            row = self.row(shell)
+            self.label(row, '变量 JSON', 9, True).pack(side='left', padx=(0, 10))
+            ttk.Entry(row, textvariable=self.client_variables).pack(side='left', fill='x', expand=True)
+            actions = self.row(shell)
+            self.button(actions, '保存配置', lambda: self.save_client() and self.dismiss_client_settings(), key='保存客户端')
+            self.button(actions, '预览并应用', self.apply_selected, True, width=120, key='应用客户端')
+            self.button(actions, '还原此客户端', lambda: (self.close_client_settings() and self.restore_selected()), width=120)
+            actions = self.row(shell)
+            self.button(actions, '详细检测', lambda: self.close_client_settings() and self.inspect_selected())
+            self.button(actions, '核实加载', lambda: self.close_client_settings() and self.loading_evidence(), width=90)
+            self.button(actions, '关闭', self.close_client_settings, width=76)
+            win.protocol('WM_DELETE_WINDOW', self.close_client_settings)
+        except Exception as ex:
+            self.error(ex)
+
+    def close_client_settings(self):
+        if not self.guard():
+            return False
+        self.client_dirty = False
+        self.load_client()
+        self.dismiss_client_settings()
+        return True
 
     def save_client(self):
         try:
@@ -574,7 +686,7 @@ class Workbench(ExtensionsPage):
                               variables=json.loads(self.client_variables.get()))
             self.client_dirty = False
             self._client_values = (self.client_path.get(), self.client_preset.get(), self.client_variables.get())
-            self.refresh_clients(); self.log_status("配置已保存；点击预览并应用可检查实际修改")
+            self.refresh_clients(); self.log_status("配置已保存；可在客户端设置中预览并应用")
             return True
         except Exception as ex:
             self.error(ex); return False
@@ -587,6 +699,7 @@ class Workbench(ExtensionsPage):
     def apply_selected(self):
         if not self.save_client():
             return
+        self.dismiss_client_settings()
         try:
             key = self.last_client
             self.confirm_changes(self.ws.plan(key), self.ws.client(key)["name"] + " 预设 / 规则")

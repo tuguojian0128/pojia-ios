@@ -134,12 +134,17 @@ class Workspace:
         return next(c for c in self.clients if c["key"] == key)
 
     def root(self, key):
-        c = self.client(key)
         if self.fixture:
             return self.fixture / key
         override = self.settings["clients"].get(key, {}).get("root")
         if override:
             return Path(override).expanduser()
+        return self.automatic_root(key)
+
+    def automatic_root(self, key):
+        c = self.client(key)
+        if self.fixture:
+            return self.fixture / key
         if key == "codex" and os.environ.get("CODEX_HOME"):
             return Path(os.environ["CODEX_HOME"]).expanduser()
         if key == "dsh" and os.environ.get("DSH_HOME"):

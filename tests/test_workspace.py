@@ -34,6 +34,34 @@ class WorkspaceTests(unittest.TestCase):
         self.assertTrue(all(r['kind'] == 'term' for r in self.lib.list(kind='term')))
         self.assertFalse(self.lib.list(query='不存在的一串内容'))
 
+    def test_automatic_path_manual_override_and_reset_persist(self):
+        automatic = self.base/'default-client'
+        custom = self.base/'custom directory'
+        automatic.mkdir(); custom.mkdir()
+        home = self.base/'path-settings'
+        with patch.object(engine, 'client_root', return_value=automatic):
+            workspace = Workspace(engine, home=home)
+            self.assertEqual(workspace.root('workbuddy'), automatic)
+            workspace.configure('workbuddy', root=str(custom))
+            reopened = Workspace(engine, home=home)
+            self.assertEqual(reopened.root('workbuddy'), custom)
+            self.assertEqual(reopened.automatic_root('workbuddy'), automatic)
+            reopened.configure('workbuddy', root='')
+            reset = Workspace(engine, home=home)
+            self.assertEqual(reset.root('workbuddy'), automatic)
+            self.assertEqual(reset.settings['clients']['workbuddy']['root'], '')
+            self.assertEqual(workspace.root('claude'), automatic)
+
+    def test_automatic_path_respects_client_environment(self):
+        workspace = Workspace(engine, home=self.base/'env-settings')
+        codex, dsh = self.base/'codex-env', self.base/'dsh-env'
+        with patch.dict(os.environ, {'CODEX_HOME':str(codex), 'DSH_HOME':str(dsh)}):
+            self.assertEqual(workspace.root('codex'), codex)
+            self.assertEqual(workspace.root('dsh'), dsh)
+            workspace.configure('codex', root=str(self.base/'override'))
+            self.assertEqual(workspace.root('codex'), self.base/'override')
+            self.assertEqual(workspace.automatic_root('codex'), codex)
+
     def test_edit_history_preserves_source_and_can_restore(self):
         r = self.lib.get('builtin.task'); original = dict(r)
         r['body'] = '我的修改'; self.lib.save(r)

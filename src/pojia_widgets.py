@@ -62,17 +62,6 @@ class SearchField(tk.Frame):
         self.entry.selection_range(first, last)
 
 
-class StatusBadge(tk.Label):
-    def __init__(self, parent):
-        super().__init__(parent, font=(FONT_UI, 9), padx=10, pady=4, bd=0)
-        self.set('未选择', 'muted')
-
-    def set(self, text, tone='muted'):
-        background, foreground = {'success': ('#283e38', GREEN), 'warning': ('#40392d', AMBER),
-                                  'muted': ('#303744', MUT)}[tone]
-        self.configure(text=text, bg=background, fg=foreground)
-
-
 class Pill(tk.Canvas):
     def __init__(self, parent, text, command, primary=False, width=108):
         super().__init__(parent, width=width, height=38, highlightthickness=0, bg=parent.cget('bg'))

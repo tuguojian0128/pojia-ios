@@ -43,6 +43,12 @@ def run():
         def log_text():
             return app.log_panel.text.get('1.0', 'end-1c')
 
+        def click_client_cell(key, column):
+            app.client_tree.see(key); root.update()
+            x, y, width, height = app.client_tree.bbox(key, column)
+            app.client_tree.event_generate('<Button-1>', x=x+width//2, y=y+height//2)
+            root.update()
+
         def visible_within(widget, parent):
             return widget.winfo_ismapped() and widget.winfo_rootx() >= parent.winfo_rootx() and \
                 widget.winfo_rooty() >= parent.winfo_rooty() and \
@@ -81,8 +87,8 @@ def run():
             pump()
             check(app.client_switches['workbuddy'].on and ws.inspect('workbuddy')['written'], '破甲成功后开关变绿并与文件一致')
             check(not ws.inspect('workbuddy_ai')['written'], '单行破甲不会影响其他客户端')
-            check('1 已启用' in app.client_summary.get() and '已写入' in app.client_detail_badge.cget('text'),
-                  '独立开关完成后状态标识与启用数量同步更新')
+            check('1 已启用' in app.client_summary.get() and '已写入' in app.client_tree.set('workbuddy', '状态'),
+                  '独立开关完成后列表状态与启用数量同步更新')
             check('正在破甲：WorkBuddy' in log_text() and 'WorkBuddy 破甲完成' in log_text(),
                   '破甲过程与结果实时写入日志面板')
             injected = ws.root('workbuddy')/'rules/01-core.md'
@@ -114,13 +120,34 @@ def run():
             rect = app.client_tree.bbox('workbuddy', '开关')
             check(bool(rect) and rect[0]+rect[2] <= app.client_tree.winfo_width()+1 and
                   app.client_switches['workbuddy'].winfo_ismapped(), '小窗口右侧开关仍完整可见')
-            check(app.client_config.winfo_rooty()+app.client_config.winfo_height() <= app.log_panel.winfo_rooty() and
-                  app.buttons['应用客户端'].winfo_ismapped() and app.log_panel.text.winfo_height() >= 60,
-                  '小窗口下客户端配置按钮与多行日志均完整可见')
+            check(visible_within(app.buttons['客户端设置'], app.content) and app.log_panel.text.winfo_height() >= 150,
+                  '小窗口下独立设置入口与加大的日志区均完整可见')
             check(visible_within(app.client_filter_box, root) and visible_within(app.client_refresh_button, root) and
                   app.client_refresh_button.winfo_rootx()+app.client_refresh_button.winfo_width() < app.buttons['全部破甲'].winfo_rootx(),
                   '小窗口左上筛选与重新检测不会与总操作重叠')
             root.geometry('1120x820'); root.update()
+            check(app.log_panel.winfo_height() >= 270 and app.client_tree.winfo_height() >= 280,
+                  '客户端页移除常驻配置面板，日志和列表均保留充足空间')
+            automatic = ws.root('workbuddy')
+            custom = Path(td)/'custom-workbuddy'; custom.mkdir()
+            with patch.object(ws, 'fixture', None), patch.object(ws, 'automatic_root', return_value=automatic):
+                click_client_cell('workbuddy', '目录')
+                check(app.client_path_window.winfo_exists() and app.path_draft.get() == str(automatic),
+                      '单击列表目录直接打开路径编辑并显示自动识别结果')
+                app.path_draft.set(str(custom)); click(app.path_cancel_button)
+                check(ws.root('workbuddy') == automatic and not ws.settings['clients'].get('workbuddy', {}).get('root'),
+                      '取消路径编辑保持自动识别结果')
+                click_client_cell('workbuddy', '目录')
+                app.path_draft.set(str(Path(td)/'missing-directory')); click(app.path_save_button)
+                check(app.client_path_window.winfo_exists() and ws.root('workbuddy') == automatic and bool(errors),
+                      '不存在的自定义目录会提示原因并保留原路径')
+                errors.clear()
+                app.path_draft.set(str(custom)); click(app.path_save_button)
+                check(ws.root('workbuddy') == custom and 'custom-workbuddy' in app.client_tree.set('workbuddy', '目录'),
+                      '保存路径立即刷新列表并记住自定义目录')
+                click_client_cell('workbuddy', '目录'); click(app.path_auto_button); click(app.path_save_button)
+                check(ws.root('workbuddy') == automatic and ws.settings['clients']['workbuddy']['root'] == '',
+                      '恢复自动识别清除自定义目录并立即重新检测')
             prior_logs = log_text()
             click(app.nav['library'])
             root.geometry('920x660'); root.update()
@@ -160,6 +187,9 @@ def run():
             check(len(imported) == 3, '组合导出包含依赖，导入后不会覆盖')
             click(app.nav['clients'])
             app.client_tree.selection_set('claude'); root.update()
+            click_client_cell('claude', '预设')
+            check(app.client_settings_window.winfo_exists(), '单击预设打开客户端设置弹窗')
+            check(app.client_path.get() == '', '打开设置保留自动识别模式，不固定默认路径')
             label = next(n for n, k in app.preset_choices.items() if k == preset['id'])
             app.client_preset.set(label)
             click(app.buttons['应用客户端'])
@@ -169,7 +199,8 @@ def run():
             click(confirm); pump()
             check('项目为 pojia' in (ws.root('claude') / 'CLAUDE.md').read_text(), '确认后预设写入夹具客户端')
             check(ws.inspect('claude')['written'], '检测能核实当前预设文件')
-            restore = next(w for w in descendants(app.content) if isinstance(w, Pill) and w.label == '还原此客户端')
+            app.open_client_settings('claude'); root.update()
+            restore = next(w for w in descendants(app.client_settings_window) if isinstance(w, Pill) and w.label == '还原此客户端')
             click(restore); pump()
             check(not (ws.root('claude') / 'CLAUDE.md').exists(), '界面还原可撤销新建文件')
             click(app.nav['presets'])
