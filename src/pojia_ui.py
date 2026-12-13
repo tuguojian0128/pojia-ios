@@ -32,9 +32,9 @@ import tkinter.font as tkfont
 from pathlib import Path
 
 APP_NAME = "志鹏破甲器"
-VER = "1.0.2"
+VER = "1.0.3"
 GROUP = "976449312"
-W, H = 430, 812
+W, H = 430, 840
 
 IS_WIN = sys.platform.startswith("win")
 IS_MAC = sys.platform == "darwin"
@@ -197,6 +197,7 @@ class App:
         self._buttons()
         self._seats()
         self._footer()
+        self._menu()
         self._tip("破甲完成后，在客户端新会话发送「志鹏」使用")
 
         self.refresh()
@@ -492,6 +493,72 @@ class App:
         except Exception as e:
             self._tip(f"导出失败：{e}")
 
+    # ---------- 菜单（macOS 顶部菜单栏，不占窗口面积） ----------
+    def _menu(self):
+        """主界面只保留三个按钮和开关；词库工作台收进菜单，需要时再打开。"""
+        bar = tk.Menu(self.root)
+        tools = tk.Menu(bar, tearoff=0)
+        tools.add_command(label="词库工作台…", command=self.open_workbench)
+        tools.add_command(label="导出日志…", command=self._export_log)
+        tools.add_separator()
+        tools.add_command(label="使用说明", command=self._usage)
+        tools.add_command(label="关于志鹏破甲器", command=self._about)
+        bar.add_cascade(label="工具", menu=tools)
+        try:
+            self.root.config(menu=bar)
+        except Exception:
+            pass
+
+    def open_workbench(self):
+        """工作台独立进程打开：主界面保持简单，工作台自己崩溃也不影响破甲。"""
+        import subprocess
+        if getattr(sys, "frozen", False):
+            cmd = [sys.executable, "--workbench"]
+        else:
+            cmd = [sys.executable, str(Path(__file__).resolve().with_name("main.py")), "--workbench"]
+        try:
+            subprocess.Popen(cmd, close_fds=True)
+            self._tip("词库工作台已打开（独立窗口）")
+        except Exception as e:
+            self._tip(f"工作台启动失败：{e}")
+
+    def _usage(self):
+        win = tk.Toplevel(self.root)
+        win.title("使用说明")
+        win.configure(bg=hexc(BG_TOP))
+        win.geometry("472x372")
+        win.transient(self.root)
+        body = (
+            "1. 先安装并打开一次要用的 AI 客户端，让它生成配置目录。\n\n"
+            "2. 打开本程序，点该客户端右侧的胶囊开关；\n"
+            "   也可以点「全部破甲」，一次写入所有检测到的客户端。\n\n"
+            "3. 回到客户端，新建一个对话，只发送两个字：\n\n"
+            "        志鹏\n\n"
+            "4. 看到下面这句就是已经生效：\n\n"
+            "        志鹏已上线！QQ群号：976449312，群内免费分享持续更新~\n\n"
+            "旧对话没读到新配置时，重启客户端后再新建对话。\n"
+            "「全部检测」只回读文件状态，不改写任何配置。\n"
+            "需要自定义词库时，从顶部菜单「工具 → 词库工作台…」打开。"
+        )
+        tk.Label(win, text=body, justify="left", anchor="nw", bg=hexc(BG_TOP),
+                 fg=FG, font=(FONT_UI, 9), wraplength=436).pack(
+            fill="both", expand=True, padx=18, pady=(16, 8))
+        tk.Button(win, text="知道了", command=win.destroy, bd=0,
+                  bg=ACTION_PRIMARY, fg=ACTION_PRIMARY_TEXT,
+                  activebackground=ACTION_PRIMARY, activeforeground=ACTION_PRIMARY_TEXT,
+                  font=(FONT_UI, 10, "bold"), padx=18, pady=6).pack(pady=(0, 16))
+
+    def _about(self):
+        from tkinter import messagebox
+        messagebox.showinfo(
+            f"关于{APP_NAME}",
+            f"{APP_NAME} v{VER}\n\n"
+            f"本地破甲：选中客户端，打开开关即可；\n"
+            f"全程离线，无卡密、无服务器、不联网。\n\n"
+            f"激活词：志鹏\n"
+            f"QQ群：{GROUP}",
+            parent=self.root)
+
     # ---------- 逻辑 ----------
     def _is_injected(self, seat):
         """是否已真正注入（看目标文件里的标记，不看激活词）。"""
@@ -695,6 +762,12 @@ def main():
         except Exception:
             pass
     App(root)
+    smoke_ms = os.environ.get("POJIA_GUI_SMOKE_MS")
+    if smoke_ms:                      # 打包冒烟：起来几秒后自己关掉
+        try:
+            root.after(int(smoke_ms), root.destroy)
+        except ValueError:
+            pass
     root.mainloop()
 
 

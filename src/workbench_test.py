@@ -7,6 +7,7 @@ def run():
     from pathlib import Path
     from unittest.mock import patch
     import tkinter as tk
+    from tkpump import pump as ui_pump
 
     with tempfile.TemporaryDirectory(prefix='pojia-workbench-ui-') as td:
         os.environ['POJIA_HOME'] = str(Path(td) / 'home')
@@ -19,7 +20,7 @@ def run():
             ws.root(c['key']).mkdir(parents=True)
         root = tk.Tk()
         app = Workbench(root, ws)
-        root.update()
+        ui_pump(root)
         checks = []
         def check(value, label):
             if not value:
@@ -28,7 +29,7 @@ def run():
             print('PASS', label, flush=True)
         def click(button):
             button.event_generate('<Button-1>', x=button.winfo_width() // 2, y=18)
-            root.update()
+            ui_pump(root)
         def descendants(widget):
             for child in widget.winfo_children():
                 yield child
@@ -49,18 +50,18 @@ def run():
         def pump():
             end = time.time() + 10
             while app.busy and time.time() < end:
-                root.update(); time.sleep(.02)
-            root.update()
+                ui_pump(root); time.sleep(.02)
+            ui_pump(root)
             check(not app.busy, '后台操作返回并解锁界面')
 
         def log_text():
             return app.log_panel.text.get('1.0', 'end-1c')
 
         def click_client_cell(key, column):
-            app.client_tree.see(key); root.update()
+            app.client_tree.see(key); ui_pump(root)
             x, y, width, height = app.client_tree.bbox(key, column)
             app.client_tree.event_generate('<Button-1>', x=x+width//2, y=y+height//2)
-            root.update()
+            ui_pump(root)
 
         def visible_within(widget, parent):
             return widget.winfo_ismapped() and widget.winfo_rootx() >= parent.winfo_rootx() and \
@@ -90,7 +91,7 @@ def run():
             check(app.log_panel.text.cget('state') == 'disabled', '运行日志只读，不会被误编辑')
             check(all(b.winfo_exists() for b in app.nav.values()), '五个导航入口可用')
             check(len(app.client_switches) == 15, '每个客户端都有独立胶囊开关')
-            root.update(); app.position_client_switches()
+            ui_pump(root); app.position_client_switches()
             first_switch = app.client_switches['workbuddy']
             check(first_switch.winfo_ismapped() and not first_switch.on, 'WorkBuddy 开关可见且初始为关闭')
             click(first_switch)
@@ -120,16 +121,16 @@ def run():
             check(not (ws.root('workbuddy')/'rules/01-core.md').exists(), '关闭开关实际撤下规则文件')
             check('正在还原：WorkBuddy' in log_text() and 'WorkBuddy 已还原' in log_text(),
                   '还原过程与结果保留在日志面板')
-            app.client_tree.yview_moveto(1); root.update(); app.position_client_switches()
+            app.client_tree.yview_moveto(1); ui_pump(root); app.position_client_switches()
             check(app.client_switches['copilot'].winfo_ismapped(), '滚动到底部后最后一行开关仍对齐可用')
             ws.root('copilot').rmdir()
-            app.refresh_clients(); root.update(); app.position_client_switches()
+            app.refresh_clients(); ui_pump(root); app.position_client_switches()
             check(not app.client_switches['copilot'].enabled and not app.client_switches['copilot'].on,
                   '未安装客户端的独立开关禁用')
             ws.root('copilot').mkdir()
             app.refresh_clients()
-            app.client_tree.yview_moveto(0); root.update(); app.position_client_switches()
-            root.geometry('920x660'); root.update(); app.position_client_switches()
+            app.client_tree.yview_moveto(0); ui_pump(root); app.position_client_switches()
+            root.geometry('920x660'); ui_pump(root); app.position_client_switches()
             rect = app.client_tree.bbox('workbuddy', '开关')
             check(bool(rect) and rect[0]+rect[2] <= app.client_tree.winfo_width()+1 and
                   app.client_switches['workbuddy'].winfo_ismapped(), '小窗口右侧开关仍完整可见')
@@ -138,7 +139,7 @@ def run():
             check(visible_within(app.client_filter_box, root) and visible_within(app.client_refresh_button, root) and
                   app.client_refresh_button.winfo_rootx()+app.client_refresh_button.winfo_width() < app.buttons['全部破甲'].winfo_rootx(),
                   '小窗口左上筛选与重新检测不会与总操作重叠')
-            root.geometry('1120x820'); root.update()
+            root.geometry('1120x820'); ui_pump(root)
             check(app.log_panel.winfo_height() >= 270 and app.client_tree.winfo_height() >= 280,
                   '客户端页移除常驻配置面板，日志和列表均保留充足空间')
             automatic = ws.root('workbuddy')
@@ -164,16 +165,16 @@ def run():
             prior_logs = log_text()
             click(app.nav['library'])
             check_page_layout('词库')
-            root.geometry('920x660'); root.update()
+            root.geometry('920x660'); ui_pump(root)
             check(all(visible_within(app.buttons[name], app.editor_footer)
                       for name in ['保存', '另存副本', '生成预览', '编辑历史', '删除']),
                   '小窗口词库底部五个操作始终完整可见')
-            root.geometry('1120x820'); root.update()
+            root.geometry('1120x820'); ui_pump(root)
             check(prior_logs in log_text() and app.log_panel.winfo_ismapped(), '切换页面保留日志历史与日志面板')
             check(len(app.record_tree.get_children()) == 39, '词库显示 39 条初始内容')
-            app.query.set('测试 边界'); root.update()
+            app.query.set('测试 边界'); ui_pump(root)
             check(0 < len(app.record_tree.get_children()) < 39, '搜索同时匹配正文与多个关键词')
-            app.query.set(''); root.update()
+            app.query.set(''); ui_pump(root)
             click(app.buttons['新建词条'])
             app.fields['name'].set('UI 集成词汇')
             app.fields['category'].set('测试')
@@ -200,7 +201,7 @@ def run():
             imported = app.library.import_file(path)
             check(len(imported) == 3, '组合导出包含依赖，导入后不会覆盖')
             click(app.nav['clients'])
-            app.client_tree.selection_set('claude'); root.update()
+            app.client_tree.selection_set('claude'); ui_pump(root)
             click_client_cell('claude', '预设')
             check(app.client_settings_window.winfo_exists(), '单击预设打开客户端设置弹窗')
             check(app.client_path.get() == '', '打开设置保留自动识别模式，不固定默认路径')
@@ -213,7 +214,7 @@ def run():
             click(confirm); pump()
             check('项目为 pojia' in (ws.root('claude') / 'CLAUDE.md').read_text(), '确认后预设写入夹具客户端')
             check(ws.inspect('claude')['written'], '检测能核实当前预设文件')
-            app.open_client_settings('claude'); root.update()
+            app.open_client_settings('claude'); ui_pump(root)
             restore = next(w for w in descendants(app.client_settings_window) if isinstance(w, Pill) and w.label == '还原此客户端')
             click(restore); pump()
             check(not (ws.root('claude') / 'CLAUDE.md').exists(), '界面还原可撤销新建文件')
@@ -224,42 +225,42 @@ def run():
             check_page_layout('技能与 MCP')
             check(len(app.skill_tree.get_children()) > 0, '技能页读取原包技能资料')
             check(app.nav['extensions'].active, '侧栏当前页面选中态正确')
-            app.nav['extensions'].event_generate('<Enter>'); app.nav['extensions'].event_generate('<Leave>'); root.update()
+            app.nav['extensions'].event_generate('<Enter>'); app.nav['extensions'].event_generate('<Leave>'); ui_pump(root)
             check(app.nav['extensions'].active, '鼠标移开后当前导航仍保持选中态')
             skill_ids = app.skill_tree.get_children()
             first_skill = app.skills_data[int(skill_ids[0])]
-            app.skill_query.set(first_skill['name']); root.update()
+            app.skill_query.set(first_skill['name']); ui_pump(root)
             check(len(app.skill_tree.get_children()) > 0, '技能名称搜索可用')
             check(app.skill_detail_name.cget('text') != '选择一个技能', '技能选中后显示右侧详情')
-            app.skill_query.set('unlikely-no-match-5792'); root.update()
+            app.skill_query.set('unlikely-no-match-5792'); ui_pump(root)
             check(len(app.skill_tree.get_children()) == 0 and not app.skill_sync.enabled, '技能无结果时禁用同步并显示空状态')
-            app.skill_query.set(''); root.update()
-            app.skill_tree.selection_set(app.skill_tree.get_children()[:2]); root.update()
+            app.skill_query.set(''); ui_pump(root)
+            app.skill_tree.selection_set(app.skill_tree.get_children()[:2]); ui_pump(root)
             check('2 个技能' in app.skill_selection.get(), '技能支持多选并显示选择数量')
             click(app.extension_tabs['mcp'])
             check(app.extension_tab == 'mcp', 'MCP 使用独立页签')
             app.set_mcp_text('{"mcpServers":{"local":{"command":"node","args":["server.js"]}}}')
-            app.format_mcp(); root.update()
+            app.format_mcp(); ui_pump(root)
             check('\n' in app.mcp_text.get('1.0', 'end-1c') and app.mcp_apply.enabled, 'MCP 格式化并允许有效配置预览')
             app.save_mcp_draft()
             check(app.mcp_draft_path('claude').is_file(), 'MCP 草稿按客户端保存')
-            app.extension_target.set('Gemini'); app.switch_extension_client(); root.update()
+            app.extension_target.set('Gemini'); app.switch_extension_client(); ui_pump(root)
             check(json.loads(app.mcp_text.get('1.0', 'end-1c')) == {'mcpServers':{}}, '切换客户端不会带入其他客户端的草稿')
-            app.set_mcp_text('{"mcpServers": {,} }'); root.update()
+            app.set_mcp_text('{"mcpServers": {,} }'); ui_pump(root)
             check(app.validate_mcp() is None and '第 1 行' in app.mcp_validation.get(), 'MCP 语法错误显示行列位置')
             check(not app.mcp_apply.enabled, '无效 MCP 不能预览写入')
             app.save_mcp_draft()
             check(app.mcp_draft_path('gemini').is_file(), '未完成草稿也可保存而不会应用')
-            app.extension_target.set('Claude Code'); app.switch_extension_client(); root.update()
+            app.extension_target.set('Claude Code'); app.switch_extension_client(); ui_pump(root)
             check('local' in app.mcp_text.get('1.0', 'end-1c'), '切回客户端恢复其原草稿')
-            app.add_mcp_server(); root.update()
+            app.add_mcp_server(); ui_pump(root)
             app.add_server_vars['name'].set('example-http')
             app.add_server_vars['type'].set('HTTP 服务')
             app.add_server_vars['address'].set('https://example.invalid/mcp')
-            app.add_server_action(); root.update()
+            app.add_server_action(); ui_pump(root)
             check('example-http' in json.loads(app.mcp_text.get('1.0','end-1c'))['mcpServers'], '表单添加服务只更新草稿')
             app.save_mcp_draft()
-            root.geometry('920x660'); root.update()
+            root.geometry('920x660'); ui_pump(root)
             check(visible_within(app.mcp_apply, app.content) and app.mcp_text.winfo_height() >= 40,
                   '小窗口 MCP 编辑器与底部预览按钮同时可见')
             click(app.nav['backups'])
@@ -267,16 +268,16 @@ def run():
             check(len(app.backup_tree.get_children()) == 2, '备份页显示独立开关与预设操作批次')
             check(all(visible_within(w, app.content) for w in descendants(app.content) if isinstance(w, Pill)),
                   '小窗口备份页操作栏不会被列表挤出')
-            root.geometry('1120x820'); root.update()
+            root.geometry('1120x820'); ui_pump(root)
             click(app.nav['clients'])
-            app.client_query.set('claude'); root.update()
+            app.client_query.set('claude'); ui_pump(root)
             check(app.client_tree.get_children() == ('claude',), '客户端列表可按名称筛选')
             check(not app.search_entry.placeholder.winfo_ismapped(), '输入搜索词后隐藏占位提示')
-            app.client_query.set(''); root.update()
-            app.client_filter.set('未检测到目录'); root.update()
+            app.client_query.set(''); ui_pump(root)
+            app.client_filter.set('未检测到目录'); ui_pump(root)
             check(len(app.client_tree.get_children()) == 0, '客户端状态筛选可用')
             check(app.client_empty.winfo_ismapped(), '客户端无结果时提供清楚的空状态')
-            app.client_filter.set('全部客户端'); root.update()
+            app.client_filter.set('全部客户端'); ui_pump(root)
             check(root.winfo_exists(), '导航切换后主窗口仍可操作')
             legacy_state = Path(td)/'legacy-state'; legacy_state.mkdir()
             with patch.object(engine, 'STATE_DIR', legacy_state):
@@ -289,7 +290,7 @@ def run():
                     repeated.append(dict(record, existed=True, backup=str(backup)))
                 engine.write_state('workbuddy', first+repeated)
                 original_state = engine.state_path('workbuddy').read_bytes()
-                app.refresh_clients(); root.update(); app.position_client_switches()
+                app.refresh_clients(); ui_pump(root); app.position_client_switches()
                 check(app.client_switches['workbuddy'].on, '旧版重复安装记录显示为开启')
                 click(app.client_switches['workbuddy']); pump()
                 check(not app.client_switches['workbuddy'].on and not app.client_switches['workbuddy'].pending,
@@ -299,7 +300,7 @@ def run():
                 check(len(archives) == 1 and archives[0].read_bytes() == original_state,
                       '界面还原完整归档旧版 46 条原始记录')
             app.client_tree.see('doubao'); app.client_tree.selection_set('doubao')
-            root.update(); app.position_client_switches()
+            ui_pump(root); app.position_client_switches()
             check('本地工作任务' in app.client_usage.cget('text') and app.client_usage.winfo_ismapped(),
                   '豆包配置明确显示本地工作任务范围与调用方式')
             click(app.client_switches['doubao']); pump()
@@ -315,7 +316,7 @@ def run():
             check(not worker.is_alive(), '后台日志写入不等待或调用 Tk')
             deadline = time.time()+2
             while '后台日志验收 5732' not in log_text() and time.time() < deadline:
-                root.update(); time.sleep(.02)
+                ui_pump(root); time.sleep(.02)
             check('后台日志验收 5732' in log_text(), '后台线程日志通过主线程显示')
             with patch.object(app.log_panel, 'clipboard_clear'), patch.object(app.log_panel, 'clipboard_append') as copied:
                 click(app.log_panel.copy_button)

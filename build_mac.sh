@@ -8,12 +8,12 @@
 # 产物：
 #   dist/志鹏破甲器.app                                  双击即用
 #   dist/志鹏破甲器.app/Contents/MacOS/志鹏破甲器        命令行入口（--status 等）
-#   dist/zhipeng-pojia-macos-arm64-v1.0.2.zip                       分发用（已 ad-hoc 签名）
+#   dist/zhipeng-pojia-macos-arm64-v1.0.3.zip                       分发用（已 ad-hoc 签名）
 set -euo pipefail
 cd "$(dirname "$0")"
 
 APP_NAME="志鹏破甲器"
-APP_VER="1.0.2"
+APP_VER="1.0.3"
 BUNDLE_ID="com.pojia.haishui"
 MIN_MACOS="11.0"
 PY="${PYTHON:-.venv/bin/python}"
@@ -63,6 +63,7 @@ echo "▶ PyInstaller 打包（$(uname -m)）"
   --hidden-import workbench_test \
   --hidden-import wbp \
   --hidden-import uitest \
+  --hidden-import tkpump \
   src/main.py
 
 APP="dist/$APP_NAME.app"

@@ -1,17 +1,24 @@
 # 志鹏破甲器 · macOS 技术说明
 
-版本 **1.0.2**。下载、安装和「新会话发送志鹏」的使用步骤见 [项目首页](README.md)，完整工作台操作见 [词库工作台使用说明](docs/词库工作台使用说明.md)。
+版本 **1.0.3**。下载、安装和「新会话发送志鹏」的使用步骤见 [项目首页](README.md)，完整工作台操作见 [词库工作台使用说明](docs/词库工作台使用说明.md)。
 
 本项目改编自 [550550123/pojia-public 的海水破甲器 Windows EXE 版](https://github.com/550550123/pojia-public)。macOS 适配与工作台建立在原版程序及资源之上，来源说明见 [NOTICE.md](NOTICE.md)。
 
 ## 入口与界面
 
-`src/main.py` 无参数时启动 tkinter 词库工作台；有参数时进入对应命令行或自检入口。
+v1.0.3 起，`src/main.py` 无参数时启动单页主界面（`pojia_ui`）；`--workbench` 启动词库工作台（`pojia_workbench`）；其它参数进入对应命令行或自检入口。
+
+主界面（Canvas 自绘，430×840，按屏幕高度自适应）：
+
+- 顶部「全部破甲 / 全部还原 / 全部检测」三枚胶囊按钮。
+- 9 个内置入口逐行列出，每行图标、名称与独立胶囊开关：开即破甲、关即还原。
+- 列表下方一行状态（最近一次操作结果），再往下是常驻日志面板：品牌、条数、导出按钮与多行日志，滚轮回翻。
+- 顶部菜单「工具」：词库工作台、导出日志、使用说明、关于。
+
+词库工作台（顶部菜单打开，独立进程）：
 
 - 左侧切换客户端、词库、组合预设、技能与 MCP、备份与诊断。
-- 顶部提供「全部破甲 / 全部还原 / 全部检测」胶囊按钮。
-- 客户端页直接显示搜索栏和 15 个入口，每行独立开关：开即破甲、关即还原。
-- 路径默认自动识别，单击「目录」修改或恢复自动识别；单击「预设」打开设置弹窗，主界面无需常驻配置表单。
+- 15 个客户端入口，每行独立开关；路径默认自动识别，单击「目录」修改或恢复自动识别；单击「预设」打开设置弹窗。
 - 底部常驻多行运行日志，支持滚动、复制和清空显示，错误使用醒目颜色；切换页面保留历史。
 - 后台线程通过队列传递结果与日志，只有主线程调用 Tk。
 
@@ -37,7 +44,7 @@ CLI="/Applications/志鹏破甲器.app/Contents/MacOS/志鹏破甲器"
 
 `--workspace-status` 输出当前 15 个工作台入口及批次诊断。`--status`、`--selfcheck`、`--inject`、`--restore` 保留旧引擎行为，针对原有 9 个客户端及其公共资源。`--selfcheck` 在存在应安装但未安装的文件时返回退出码 1。
 
-`--root` 可覆盖旧引擎单个客户端目录，`--target-root` 用于临时夹具测试。`--gui` 保留旧版兼容界面；双击应用或不带参数启动的是词库工作台。
+`--root` 可覆盖旧引擎单个客户端目录，`--target-root` 用于临时夹具测试。`--gui` 保留旧版兼容界面；`--workbench` 打开词库工作台；双击应用或不带参数启动的是单页主界面。
 
 ## 客户端默认路径
 
@@ -100,11 +107,23 @@ bash setup_mac.sh
 bash build_mac.sh --smoke
 ```
 
-`setup_mac.sh` 建立 `.venv` 并安装 PyInstaller。构建打入 Python、Tcl-Tk、客户端配置、规则、原创词库和产品图标，修正版本信息后执行 ad-hoc 签名。产物为 `dist/志鹏破甲器.app` 与 `dist/zhipeng-pojia-macos-arm64-v1.0.2.zip`。
+`setup_mac.sh` 建立 `.venv` 并安装 PyInstaller。构建打入 Python、Tcl-Tk、客户端配置、规则、原创词库和产品图标，修正版本信息后执行 ad-hoc 签名。产物为 `dist/志鹏破甲器.app` 与 `dist/zhipeng-pojia-macos-arm64-v1.0.3.zip`。
 
 构建验证签名、CLI 状态读取、打包后的旧界面自检和工作台完整操作链。`--smoke` 额外启动 GUI 三秒，并通过窗口关闭链路正常退出。写入测试使用临时夹具目录。
 
 ZIP 使用 `ditto` 保留应用符号链接与签名，同时包含 README、使用说明、改编声明和工作台文档。发布为 **arm64 / Apple Silicon Mac**；应用使用 ad-hoc 签名，未公证。Intel / universal2 需要相应架构的 Python / Tcl-Tk 环境重新构建。
+
+## Windows 版
+
+同一份源码另有 Windows x64 包：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build_windows.ps1
+```
+
+`志鹏破甲器-windows.spec` 从同一份 Analysis 产出两个 EXE：`志鹏破甲器.exe`（windowed，GUI）和 `志鹏破甲器-cli.exe`（console，命令行与自检）。窗口化 EXE 没有控制台，脚本里要用 `-cli` 版本。冻结后数据目录取 `sys.executable` 所在文件夹（便携），资源仍从 `_MEIPASS` 读取。
+
+`.github/workflows/windows.yml` 在 `windows-latest` 上出包：安装 Python 3.12 + PyInstaller，跑 `build_windows.ps1`（含 CLI `--status`、`--ui-selftest`、`--workbench-selftest`、GUI 3 秒冒烟），最后上传 `dist/zhipeng-pojia-windows-x64-v1.0.3.zip`。
 
 ## 源码目录
 
@@ -116,7 +135,7 @@ src/pojia_log.py         线程安全的运行日志面板
 src/pojia_extensions.py  技能与 MCP 管理
 src/pojia_library.py     离线词库、组合与变量
 src/pojia_workspace.py   预览、事务备份与还原
-src/pojia_ui.py          旧版兼容界面
+src/pojia_ui.py          主界面（三按钮 + 开关 + 日志）
 src/pojia_engine.py      旧引擎、路径与 CLI
 src/library_seed.json   原创词库初始内容
 src/clients.json        原有客户端与目标配置
@@ -124,5 +143,7 @@ src/payloads/           上游规则、模板与知识资源
 src/assets/logos/       客户端产品图标
 src/workbench_test.py   打包后的工作台自检
 tests/                 临时目录回归与界面检查
-build_mac.sh            应用与 ZIP 构建脚本
+build_mac.sh            应用与 ZIP 构建脚本（macOS）
+build_windows.ps1       Windows 构建脚本
+src/tkpump.py           自检用 Tk 事件泵
 ```

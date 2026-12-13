@@ -2,6 +2,7 @@
 build/
 dist/
 *.spec
+!志鹏破甲器-windows.spec
 .pyi-cache/
 .build-home/
 

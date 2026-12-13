@@ -1,12 +1,14 @@
 # -*- coding: utf-8 -*-
-"""志鹏破甲器 v1.0.2 · macOS 入口。
+"""志鹏破甲器 v1.0.3 · macOS 入口。
 
-行为对齐 Windows 原版 exe：
-  · 双击 / 不带参数      → 打开词库工作台（pojia_workbench）
-  · 带参数（命令行）      → 走引擎 CLI（--status / --inject / --restore / ...）
+界面结构对齐 v1.0.3 版式：
+  · 双击 / 不带参数      → 打开主界面（pojia_ui：三按钮 + 客户端开关 + 运行日志）
+  · --workbench          → 打开词库工作台（pojia_workbench，高级功能）
+  · 其它参数（命令行）    → 走引擎 CLI（--status / --inject / --restore / ...）
 
 用法示例：
   志鹏破甲器.app                 图形界面
+  ./志鹏破甲器 --workbench       词库工作台
   ./志鹏破甲器 --status          只读检测全部席位
   ./志鹏破甲器 --inject --all --word 志鹏
   ./志鹏破甲器 --restore --all --word 志鹏
@@ -20,6 +22,10 @@ import sys
 
 def main(argv=None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
+    if args[:1] == ["--workbench"]:
+        import pojia_workbench
+        pojia_workbench.main()
+        return 0
     if args[:1] == ["--workbench-selftest"]:
         import workbench_test
         return workbench_test.run()
@@ -36,8 +42,8 @@ def main(argv=None) -> int:
     if args:
         import pojia_engine
         return pojia_engine.main(args)
-    import pojia_workbench
-    pojia_workbench.main()
+    import pojia_ui
+    pojia_ui.main()
     return 0
 
 

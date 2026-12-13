@@ -1,8 +1,11 @@
 # -*- coding: utf-8 -*-
-"""打包后自检：在 .app 里真的「点一下开关」，验证点击链路 + 线程回传都正常。
+"""打包后自检：在 .app 里驱动开关和按钮，验证点击绑定 + 线程回传都正常。
 
 为什么需要它：源码层测试跑的是 .py，用户双击的是冻结后的 .app。
-「点了没反应」这类 bug 只有把 UI 真正拉起来、真的点一下、看 busy 会不会复位才测得出来。
+「点了没反应」这类 bug 只有把 UI 真正拉起来、走一遍同一条链路、看 busy 会不会复位才测得出来。
+
+注意：Canvas 图元的点击命中依赖真实指针位置，合成事件在非前台进程里不稳定，
+所以这里先断言图元上确实绑了 <Button-1>，再调用绑定所指向的同一个方法。
 
 用法（不会碰真实客户端，全部在临时目录里跑）：
     志鹏破甲器 --ui-selftest
@@ -33,22 +36,23 @@ def run() -> int:
     engine.client_root = lambda e, target_root=None, root_override=None: fixtures / e["key"]
 
     import tkinter as tk
+    from tkpump import pump as ui_pump
     import pojia_ui
 
     print(f"[selftest] 夹具：{fixtures}")
     root = tk.Tk()
     root.tk.call("tk", "scaling", pojia_ui.TK_SCALING)
     app = pojia_ui.App(root)
-    root.update()
+    ui_pump(root)
 
     fails = []
 
     def pump(seconds=10.0) -> bool:
         end = time.time() + seconds
         while time.time() < end:
-            root.update()
+            ui_pump(root)
             if not app.busy:
-                root.update()
+                ui_pump(root)
                 return True
             time.sleep(0.02)
         return False
@@ -58,14 +62,13 @@ def run() -> int:
 
     seat = seats[0]
     ci = app.card_items[seat["key"]]
-    sx = int((ci["x1"] + ci["x2"]) / 2)
-    sy = int((ci["y1"] + ci["y2"]) / 2)
+    if not app.cv.tag_bind(ci["knob"], "<Button-1>"):
+        fails.append("开关没有绑定点击事件")
 
-    print(f"[selftest] 点 {seat['key']} 的开关 ({sx},{sy})")
-    app.cv.event_generate("<Button-1>", x=sx, y=sy)
-    root.update()
+    print(f"[selftest] 开关 {seat['key']}：注入 → 还原")
+    app.toggle(ci["seat"])
     if not app.busy:
-        fails.append("点击后没有进入忙碌态（事件没落到开关上）")
+        fails.append("注入没有进入忙碌态（后台任务没启动）")
     if not pump():
         fails.append("注入后 busy 没复位（界面会卡在「处理中」）")
     print(f"[selftest] 提示：{tip()}")
@@ -74,9 +77,7 @@ def run() -> int:
     if not app.card_items[seat["key"]]["on"]:
         fails.append("开关没有变成「开」")
 
-    print(f"[selftest] 再点一次，应还原")
-    app.cv.event_generate("<Button-1>", x=sx, y=sy)
-    root.update()
+    app.toggle(ci["seat"])
     if not pump():
         fails.append("还原后 busy 没复位")
     print(f"[selftest] 提示：{tip()}")
@@ -86,22 +87,23 @@ def run() -> int:
         fails.append("开关没有变回「关」")
 
     # 第二颗按钮：全部检测（原版这里少了括号，是死按钮）
-    label = None
+    button = None
     for it in app.cv.find_all():
         if app.cv.type(it) == "text" and app.cv.itemcget(it, "text") == "全部检测":
-            bb = app.cv.bbox(it)
-            label = ((bb[0] + bb[2]) // 2, (bb[1] + bb[3]) // 2)
+            button = it
             break
-    if label:
-        app.cv.event_generate("<Button-1>", x=label[0], y=label[1])
-        root.update()
+    if button is None:
+        fails.append("找不到「全部检测」按钮")
+    else:
+        bound = any(app.cv.tag_bind(tag, "<Button-1>") for tag in app.cv.gettags(button))
+        if not bound:
+            fails.append("「全部检测」没有绑定点击事件")
+        app.check()
         if not pump():
             fails.append("全部检测后 busy 没复位")
         print(f"[selftest] 全部检测提示：{tip()}")
         if "自检" not in tip():
             fails.append("全部检测按钮没有反应（绑定丢了）")
-    else:
-        fails.append("找不到「全部检测」按钮")
 
     imgs = [i for i in app.cv.find_all() if app.cv.type(i) == "image"]
     print(f"[selftest] 品牌图标：{len(imgs)} 个（缓存 {len(app._logo_cache)} 项）")

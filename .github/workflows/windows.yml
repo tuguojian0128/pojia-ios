@@ -1,0 +1,42 @@
+name: Windows build
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: 'x64'
+
+      - name: 检查 tkinter
+        shell: pwsh
+        run: python -c "import tkinter; print('Tk', tkinter.TkVersion)"
+
+      - name: 打包 + 冒烟
+        shell: pwsh
+        run: ./build_windows.ps1
+
+      - name: 产物清单
+        shell: pwsh
+        run: |
+          Get-ChildItem dist -Recurse -Filter *.exe | ForEach-Object { $_.FullName }
+          Get-ChildItem dist -Filter *.zip | ForEach-Object { $_.FullName }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zhipeng-pojia-windows-x64-v1.0.3
+          path: dist/zhipeng-pojia-windows-x64-v1.0.3.zip
+          if-no-files-found: error
