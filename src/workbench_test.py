@@ -218,7 +218,7 @@ def run():
             confirm = next(w for d in dialogs for w in descendants(d) if isinstance(w, Pill) and w.label == '确认写入')
             check(not (ws.root('claude') / 'CLAUDE.md').exists(), '预览时尚未写入客户端文件')
             click(confirm); pump()
-            check('项目为 pojia' in (ws.root('claude') / 'CLAUDE.md').read_text(), '确认后预设写入夹具客户端')
+            check('项目为 pojia' in (ws.root('claude') / 'CLAUDE.md').read_text(encoding='utf-8'), '确认后预设写入夹具客户端')
             check(ws.inspect('claude')['written'], '检测能核实当前预设文件')
             app.open_client_settings('claude'); ui_pump(root)
             restore = next(w for w in descendants(app.client_settings_window) if isinstance(w, Pill) and w.label == '还原此客户端')
@@ -311,7 +311,7 @@ def run():
                   '豆包配置明确显示本地工作任务范围与调用方式')
             click(app.client_switches['doubao']); pump()
             doubao_skill = ws.root('doubao')/'.user_skills/zhipeng-pojia/SKILL.md'
-            check(app.client_switches['doubao'].on and doubao_skill.is_file() and 'name: zhipeng-pojia' in doubao_skill.read_text(),
+            check(app.client_switches['doubao'].on and doubao_skill.is_file() and 'name: zhipeng-pojia' in doubao_skill.read_text(encoding='utf-8'),
                   '豆包独立开关将默认预设安装为用户技能')
             click(app.client_switches['doubao']); pump()
             check(not app.client_switches['doubao'].on and not doubao_skill.exists(), '豆包关闭开关还原所安装的技能')

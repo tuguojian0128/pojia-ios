@@ -103,7 +103,7 @@ class Workspace:
         self.transactions = self.home / "transactions"
         self.transactions.mkdir(exist_ok=True)
         self.settings_file = self.home / "workspace.json"
-        self.settings = json.loads(self.settings_file.read_text()) if self.settings_file.exists() else {}
+        self.settings = json.loads(self.settings_file.read_text(encoding='utf-8')) if self.settings_file.exists() else {}
         self.settings.setdefault("clients", {})
         self.clients = list(engine.seats_of(engine.load_config())) + [
             {"key": k, "name": n, "roots": [r], "targets": [], "mode": "preset",
@@ -293,7 +293,7 @@ class Workspace:
         result = []
         for p in self.transactions.glob("*/manifest.json"):
             try:
-                m = json.loads(p.read_text())
+                m = json.loads(p.read_text(encoding='utf-8'))
                 m["manifest"] = str(p)
                 result.append(m)
             except (ValueError, OSError):
@@ -379,7 +379,7 @@ class Workspace:
             raise ValueError("无效批次")
         with self.locked():
             folder = self.transactions / batch
-            m = json.loads((folder / "manifest.json").read_text())
+            m = json.loads((folder / "manifest.json").read_text(encoding='utf-8'))
             pending = [r for r in m["records"] if not r["restored"]]
             if m["status"] not in {"applied", "partial", "rollback-conflict", "applying"}:
                 return {"ok": True, "changed": 0, "message": "该批次已还原"}
