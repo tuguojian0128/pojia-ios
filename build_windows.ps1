@@ -64,11 +64,11 @@ if (-not $NoSmoke) {
     Write-Host '▶ 冒烟：主界面开关与词库工作台'
     foreach ($mode in @('--ui-selftest', '--workbench-selftest')) {
         $log = Join-Path $env:TEMP ("pojia-win" + ($mode -replace '--', '') + '.log')
-        $p = Start-Process -FilePath $Cli -ArgumentList $mode -Wait -PassThru -NoNewWindow `
-            -RedirectStandardOutput $log -RedirectStandardError ($log + '.err')
-        if ($p.ExitCode -ne 0) {
-            Get-Content $log -Tail 30 -ErrorAction SilentlyContinue
-            throw "$mode 失败"
+        & $Cli $mode *> $log
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host '--- selftest 输出 ---'
+            Get-Content $log -Tail 60 -ErrorAction SilentlyContinue
+            throw "$mode 失败（exit $LASTEXITCODE）"
         }
         Write-Host "  ✓ $mode 通过"
     }
