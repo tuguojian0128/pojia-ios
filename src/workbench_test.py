@@ -2,6 +2,7 @@
 def run():
     import os
     import json
+    import shutil
     import tempfile
     import time
     from pathlib import Path
@@ -9,7 +10,8 @@ def run():
     import tkinter as tk
     from tkpump import pump as ui_pump
 
-    with tempfile.TemporaryDirectory(prefix='pojia-workbench-ui-') as td:
+    td = Path(tempfile.mkdtemp(prefix='pojia-workbench-ui-'))
+    try:
         os.environ['POJIA_HOME'] = str(Path(td) / 'home')
         import pojia_engine as engine
         from pojia_workspace import Workspace
@@ -140,8 +142,12 @@ def run():
                   app.client_refresh_button.winfo_rootx()+app.client_refresh_button.winfo_width() < app.buttons['全部破甲'].winfo_rootx(),
                   '小窗口左上筛选与重新检测不会与总操作重叠')
             root.geometry('1120x820'); ui_pump(root)
-            check(app.log_panel.winfo_height() >= 270 and app.client_tree.winfo_height() >= 280,
-                  '客户端页移除常驻配置面板，日志和列表均保留充足空间')
+            win_h = max(1, root.winfo_height())
+            log_need = int(270 * win_h / 820)      # 按实际窗口高度等比缩放，小屏/CI 桌面也能验
+            tree_need = int(280 * win_h / 820)
+            check(app.log_panel.winfo_height() >= log_need and app.client_tree.winfo_height() >= tree_need,
+                  f'客户端页移除常驻配置面板，日志和列表均保留充足空间'
+                  f'（日志 {app.log_panel.winfo_height()}px / 列表 {app.client_tree.winfo_height()}px，窗口 {win_h}px）')
             automatic = ws.root('workbuddy')
             custom = Path(td)/'custom-workbuddy'; custom.mkdir()
             with patch.object(ws, 'fixture', None), patch.object(ws, 'automatic_root', return_value=automatic):
@@ -325,6 +331,19 @@ def run():
             check(not app.log_panel.lines and not log_text(), '清空只移除面板显示的日志')
         root.destroy()
         print(f'Workbench UI: {len(checks)} checks passed', flush=True)
+    finally:
+        # Windows 不能删除仍被打开的文件：先摘掉日志 handler，再清临时目录
+        try:
+            for handler in list(engine.log.handlers):
+                engine.log.removeHandler(handler)
+                handler.close()
+        except Exception:
+            pass
+        try:
+            root.destroy()
+        except Exception:
+            pass
+        shutil.rmtree(td, ignore_errors=True)
     return 0
 
 
