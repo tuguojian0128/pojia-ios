@@ -20,7 +20,23 @@ from __future__ import annotations
 import sys
 
 
+def _utf8_streams() -> None:
+    """Windows 控制台默认 cp936/cp1252，中文输出会直接抛 UnicodeEncodeError。
+
+    冻结成 exe 后 stdout 可能是 None（windowed 版），这两种情况都要兜住。
+    """
+    for name in ("stdout", "stderr"):
+        stream = getattr(sys, name, None)
+        if stream is None:
+            continue
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
+
 def main(argv=None) -> int:
+    _utf8_streams()
     args = list(sys.argv[1:] if argv is None else argv)
     if args[:1] == ["--workbench"]:
         import pojia_workbench
