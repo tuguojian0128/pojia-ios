@@ -32,6 +32,7 @@ def run() -> int:
     seats = engine.seats_of(cfg)
     for s in seats[:-1]:
         (fixtures / s["key"]).mkdir(parents=True, exist_ok=True)
+    (fixtures / "doubao").mkdir(parents=True, exist_ok=True)
 
     engine.client_root = lambda e, target_root=None, root_override=None: fixtures / e["key"]
 
@@ -85,6 +86,35 @@ def run() -> int:
         fails.append(f"提示不是还原结果：{tip()}")
     if app.card_items[seat["key"]]["on"]:
         fails.append("开关没有变回「关」")
+
+    # 豆包走工作台预设链路，主界面同样要能开关
+    doubao = next((s for s in app.seats if s.get("extra")), None)
+    if doubao is None:
+        fails.append("主界面没有豆包入口")
+    else:
+        dkey = doubao["key"]
+        dci = app.card_items[dkey]
+        if not app.cv.tag_bind(dci["knob"], "<Button-1>"):
+            fails.append("豆包开关没有绑定点击事件")
+        skill = fixtures / "doubao" / ".user_skills" / "zhipeng-pojia" / "SKILL.md"
+        app.toggle(dci["seat"])
+        if not pump():
+            fails.append("豆包破甲后 busy 没复位")
+        print(f"[selftest] 豆包提示：{tip()}")
+        if "完成" not in tip():
+            fails.append(f"豆包没有写入预设技能：{tip()}")
+        if not skill.is_file():
+            fails.append("豆包技能文件没有落盘")
+        if not app.card_items[dkey]["on"]:
+            fails.append("豆包开关没有变成「开」")
+        app.toggle(dci["seat"])
+        if not pump():
+            fails.append("豆包还原后 busy 没复位")
+        print(f"[selftest] 豆包提示：{tip()}")
+        if "还原" not in tip() or skill.exists():
+            fails.append("豆包关闭开关没有还原所安装的技能")
+        if app.card_items[dkey]["on"]:
+            fails.append("豆包开关没有变回「关」")
 
     # 第二颗按钮：全部检测（原版这里少了括号，是死按钮）
     button = None

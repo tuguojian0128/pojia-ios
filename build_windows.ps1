@@ -7,7 +7,7 @@
 # 产物：
 #   dist\志鹏破甲器\志鹏破甲器.exe       图形界面
 #   dist\志鹏破甲器\志鹏破甲器-cli.exe   命令行
-#   dist\zhipeng-pojia-windows-x64-v1.0.3.zip
+#   dist\zhipeng-pojia-windows-x64-v1.0.4.zip
 param(
     [switch]$NoZip,
     [switch]$NoSmoke
@@ -20,7 +20,7 @@ $env:PYTHONUTF8 = '1'
 $env:PYTHONIOENCODING = 'utf-8'
 
 $AppName = '志鹏破甲器'
-$AppVer = '1.0.3'
+$AppVer = '1.0.4'
 $Py = if ($env:PYTHON) { $env:PYTHON } else { 'python' }
 $Root = $PSScriptRoot
 $Dist = Join-Path $Root 'dist'

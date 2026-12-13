@@ -1,4 +1,4 @@
-# 志鹏破甲器 · macOS 版 v1.0.3
+# 志鹏破甲器 · macOS 版 v1.0.4
 
 为本机 AI 客户端安装规则与提示词配置。主界面只有一页：**全部破甲 / 全部还原 / 全部检测** 三个按钮、每个客户端的独立开关，以及底部常驻运行日志。
 
@@ -16,9 +16,9 @@
 
 ## 本版：主界面回到单页
 
-v1.0.3 把双击后看到的界面收回到一张列表：
+v1.0.4 的主界面是一张列表：
 
-- 顶部三枚胶囊按钮，下面 9 个检测到的客户端，每行一个胶囊开关；
+- 顶部三枚胶囊按钮，下面 10 个客户端（9 个内置 + 豆包），每行一个胶囊开关；
 - 操作结果写在日志面板上方的一行状态里，日志面板常驻底部、可滚动、可导出；
 - 词库工作台从主界面移入顶部菜单 **工具 → 词库工作台…**，以独立窗口打开，原来的词条、预设、路径修改、技能/MCP、备份与诊断都在里面，按需使用。
 
@@ -26,7 +26,7 @@ v1.0.3 把双击后看到的界面收回到一张列表：
 
 ## 下载和打开
 
-前往 [v1.0.3 下载页](https://github.com/tuguojian0128/pojia-ios/releases/tag/v1.0.3)，下载 `zhipeng-pojia-macos-arm64-v1.0.3.zip`。
+前往 [v1.0.4 下载页](https://github.com/tuguojian0128/pojia-ios/releases/tag/v1.0.4)，下载 `zhipeng-pojia-macos-arm64-v1.0.4.zip`。
 
 1. 解压，将 `志鹏破甲器.app` 拖入「应用程序」。压缩包内同时附有使用说明和改编声明。
 2. 打开应用。程序自带 Python / Tcl-Tk，使用成品无需另装运行环境。
@@ -34,9 +34,9 @@ v1.0.3 把双击后看到的界面收回到一张列表：
 
 ## Windows 版
 
-同一份代码也出 Windows x64 包，界面与 macOS 版一致（三个按钮、9 个开关、状态行、底部日志、顶部「工具」菜单）。
+同一份代码也出 Windows x64 包，界面与 macOS 版一致（三个按钮、10 个开关、状态行、底部日志、顶部「工具」菜单）。
 
-1. 下载 `zhipeng-pojia-windows-x64-v1.0.3.zip`，解压整个「志鹏破甲器」文件夹（别只拷 exe）。
+1. 下载 `zhipeng-pojia-windows-x64-v1.0.4.zip`，解压整个「志鹏破甲器」文件夹（别只拷 exe）。
 2. 双击 `志鹏破甲器.exe`。首次可能被 SmartScreen 拦截，点「更多信息 → 仍要运行」。
 3. 文件夹里另有 `志鹏破甲器-cli.exe`，供命令行与排查使用（`--status`、`--inject`、`--restore`、`--workbench`、`--ui-selftest`）。
 4. 数据（`state/`、`logs/`、`backups/`）就落在程序文件夹里，绿色便携；换机器连文件夹一起拷走即可保留还原记录。
@@ -77,7 +77,7 @@ Windows 包由 GitHub Actions 在 `windows-latest` 上用 PyInstaller 构建，�
 | 词库工作台 | 「工具 → 词库工作台…」独立窗口：词条、预设、15 个入口、路径修改、技能/MCP、备份与诊断 |
 | 使用说明 / 关于 | 「工具」菜单 |
 
-主界面列出 9 个内置入口：WorkBuddy、WorkBuddy AI、DeepSeek Harness、Codex、Claude Code、Grok、Gemini、Antigravity、GLM / ZCode。Cursor、OpenCode、Qwen Code、Cline、Copilot CLI 与豆包这 6 个适配入口需要选择词库预设，统一在词库工作台里管理。列表与默认路径见 [技术说明](README-mac.md)。
+主界面列出 10 个入口：WorkBuddy、WorkBuddy AI、DeepSeek Harness、Codex、Claude Code、Grok、Gemini、Antigravity、GLM / ZCode，以及豆包。豆包走预设链路，默认「工程交付」，可在词库工作台里换预设；Cursor、OpenCode、Qwen Code、Cline、Copilot CLI 这 5 个预设入口仍在词库工作台里管理。列表与默认路径见 [技术说明](README-mac.md)。
 
 ## 还原与数据
 
@@ -118,7 +118,7 @@ bash setup_mac.sh
 bash build_mac.sh --smoke
 ```
 
-macOS 产物位于 `dist/`。使用当前 Python 的架构构建；发布的 v1.0.3 使用 arm64 环境构建。
+macOS 产物位于 `dist/`。使用当前 Python 的架构构建；发布的 v1.0.4 使用 arm64 环境构建。
 
 Windows 在 Windows 10/11 上构建（需要带 tkinter 的 python.org 3.12）：
 
@@ -126,7 +126,7 @@ Windows 在 Windows 10/11 上构建（需要带 tkinter 的 python.org 3.12）�
 powershell -ExecutionPolicy Bypass -File build_windows.ps1
 ```
 
-产物为 `dist\志鹏破甲器\`（含 GUI 与 CLI 两个 exe）和 `dist\zhipeng-pojia-windows-x64-v1.0.3.zip`。仓库自带 GitHub Actions 工作流 `.github/workflows/windows.yml`，推送 tag 或手动触发即可在 `windows-latest` 上出包。
+产物为 `dist\志鹏破甲器\`（含 GUI 与 CLI 两个 exe）和 `dist\zhipeng-pojia-windows-x64-v1.0.4.zip`。仓库自带 GitHub Actions 工作流 `.github/workflows/windows.yml`，推送 tag 或手动触发即可在 `windows-latest` 上出包。
 
 回归检查使用临时客户端目录，不对本机真实客户端执行安装：
 
@@ -137,4 +137,4 @@ powershell -ExecutionPolicy Bypass -File build_windows.ps1
 .venv/bin/python tests/test_workbench_ui.py
 ```
 
-命令行操作、目录映射与还原细节见 [README-mac.md](README-mac.md)，本次变化见 [v1.0.3 发布说明](docs/releases/v1.0.3.md)。
+命令行操作、目录映射与还原细节见 [README-mac.md](README-mac.md)，本次变化见 [v1.0.4 发布说明](docs/releases/v1.0.4.md)。

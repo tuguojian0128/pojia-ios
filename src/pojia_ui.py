@@ -32,7 +32,7 @@ import tkinter.font as tkfont
 from pathlib import Path
 
 APP_NAME = "志鹏破甲器"
-VER = "1.0.3"
+VER = "1.0.4"
 GROUP = "976449312"
 W, H = 430, 840
 
@@ -67,6 +67,14 @@ ACTION_PRIMARY_TEXT = "#182338"
 ACTION_SECONDARY = "#242d3c"
 ACTION_SECONDARY_BORDER = "#3b485e"
 ACTION_SECONDARY_TEXT = "#e1e7f1"
+
+# 主界面直接挂上豆包：它不走旧引擎的席位规则，而是走工作台的预设链路
+# （默认「工程交付」）；另外 5 个预设入口仍留在词库工作台里。
+EXTRA_SEATS = (
+    {"key": "doubao", "name": "豆包", "icon": "豆", "color": "#2f6fed",
+     "logo": "doubao", "logo_mode": "cover", "extra": True,
+     "preset": "preset.engineering"},
+)
 
 
 def _load_engine():
@@ -165,7 +173,9 @@ class App:
         self.root = root
         self.engine = _load_engine()
         self.cfg = self.engine.load_config()
-        self.seats = list(self.engine.seats_of(self.cfg))
+        self.seats = list(self.engine.seats_of(self.cfg)) + [dict(s) for s in EXTRA_SEATS]
+        self._ws = None
+        self._extra_cache = {}
         self.busy = False
         self._busy_since = 0.0
         self.results: "queue.Queue[str]" = queue.Queue()
@@ -560,8 +570,42 @@ class App:
             parent=self.root)
 
     # ---------- 逻辑 ----------
+    def _workspace(self):
+        """豆包这类「预设入口」走工作台的写入链路，工作台模块按需加载。"""
+        ws = getattr(self, "_ws", None)
+        if ws is None:
+            from pojia_workspace import Workspace
+            ws = self._ws = Workspace(self.engine)
+        return ws
+
+    def _extra_state(self, seat, force=False):
+        """返回 (是否安装, 是否已写入)。工作台的 inspect 比较重，缓存 5 秒。"""
+        key = seat["key"]
+        now = time.monotonic()
+        cached = self._extra_cache.get(key)
+        if cached and not force and now - cached[0] < 5:
+            return cached[1], cached[2]
+        try:
+            info = self._workspace().inspect(key)
+            state = (bool(info["detected"]),
+                     bool(info["written"] or info["legacy"] or info.get("rules_active")))
+        except Exception:
+            state = (False, False)
+        self._extra_cache[key] = (now, state[0], state[1])
+        return state
+
+    def _detected(self, seat):
+        if seat.get("extra"):
+            return self._extra_state(seat)[0]
+        try:
+            return bool(self.engine.detected(seat))
+        except Exception:
+            return False
+
     def _is_injected(self, seat):
         """是否已真正注入（看目标文件里的标记，不看激活词）。"""
+        if seat.get("extra"):
+            return self._extra_state(seat)[1]
         try:
             return bool(self.engine.status(seat).get("injected"))
         except Exception:
@@ -575,12 +619,8 @@ class App:
         n_on = 0
         for key, ci in self.card_items.items():
             seat = ci["seat"]
-            det = inj = False
-            try:
-                det = bool(self.engine.detected(seat))
-                inj = self._is_injected(seat)
-            except Exception:
-                pass
+            det = self._detected(seat)
+            inj = self._is_injected(seat)
             if inj:
                 n_on += 1
             if ci["on"] != inj:
@@ -667,12 +707,11 @@ class App:
         self.root.after(80, self._drain)
 
     def toggle(self, seat):
+        if seat.get("extra"):
+            self._toggle_extra(seat)
+            return
         name = seat["name"]
-        det = False
-        try:
-            det = bool(self.engine.detected(seat))
-        except Exception:
-            pass
+        det = self._detected(seat)
         if not det:
             self._tip(f"{name}：未检测到安装目录，跳过")
             return
@@ -697,6 +736,47 @@ class App:
 
         self._run_async(f"处理中：{name} ...", job, fmt)
 
+    def _toggle_extra(self, seat):
+        """豆包：开 = 用工作台预设写入用户技能，关 = 只还原该技能。"""
+        det, on = self._extra_state(seat, force=True)
+        if not det:
+            self._tip(f"{seat['name']}：未检测到安装目录，跳过")
+            return
+        key, name, want = seat["key"], seat["name"], not on
+
+        def job():
+            ws = self._workspace()
+            if not ws.settings["clients"].get(key, {}).get("preset"):
+                ws.configure(key, preset=seat["preset"])   # 默认「工程交付」
+            return ws.set_rules_enabled(key, want)
+
+        def fmt(r):
+            self._extra_cache.pop(key, None)
+            msg = r.get("message") or f"{name} {'破甲完成' if want else '已还原'}"
+            try:
+                self.engine.log.info("[%s] %s", key, msg)
+            except Exception:
+                pass
+            return msg
+
+        self._run_async(f"处理中：{name} ...", job, fmt)
+
+    def _bulk_extra(self, seat, mode):
+        """批量操作里的豆包：已装且已写入的直接算完成，不重复写。"""
+        det, on = self._extra_state(seat, force=True)
+        key = seat["key"]
+        if not det or (mode == "inject" and on) or (mode == "restore" and not on):
+            return "skip" if not det else "done"
+        ws = self._workspace()
+        if not ws.settings["clients"].get(key, {}).get("preset"):
+            ws.configure(key, preset=seat["preset"])
+        ws.set_rules_enabled(key, mode == "inject")
+        try:
+            self.engine.log.info("[%s] %s", key, "破甲完成" if mode == "inject" else "已还原")
+        except Exception:
+            pass
+        return "done"
+
     def bulk(self, mode):
         words = "破甲" if mode == "inject" else "还原"
 
@@ -704,6 +784,15 @@ class App:
             done, skipped, failed = 0, 0, []
             for seat in self.seats:
                 try:
+                    if seat.get("extra"):
+                        handled = self._bulk_extra(seat, mode)
+                        if handled == "skip":
+                            skipped += 1
+                        elif handled == "fail":
+                            failed.append(seat["key"])
+                        else:
+                            done += 1
+                        continue
                     if mode == "inject" and not self.engine.detected(seat):
                         skipped += 1
                         continue
@@ -714,6 +803,7 @@ class App:
                         failed.append(seat["key"])
                 except Exception as e:
                     failed.append(f"{seat['key']}({e})")
+            self._extra_cache.clear()
             return {"done": done, "skipped": skipped, "failed": failed}
 
         def fmt(r):
@@ -728,7 +818,13 @@ class App:
 
     def check(self):
         def job():
-            return self.engine.selfcheck()
+            r = self.engine.selfcheck()
+            extras = {}
+            for seat in self.seats:
+                if seat.get("extra"):
+                    extras[seat["key"]] = self._extra_state(seat, force=True)
+            r["_extras"] = extras
+            return r
 
         def fmt(r):
             s = r.get("summary", {})
@@ -737,6 +833,13 @@ class App:
             if bad:
                 first = bad[0]
                 msg += f"（{first['key']}: {first['reason'][:40]}）"
+            extras = r.get("_extras") or {}
+            for seat in self.seats:
+                if not seat.get("extra") or seat["key"] not in extras:
+                    continue
+                det, on = extras[seat["key"]]
+                state = "未安装" if not det else ("已写入" if on else "未写入")
+                msg += f" · {seat['name']} {state}"
             return msg
 
         self._run_async("自检中...", job, fmt)

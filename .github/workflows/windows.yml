@@ -37,6 +37,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: zhipeng-pojia-windows-x64-v1.0.3
-          path: dist/zhipeng-pojia-windows-x64-v1.0.3.zip
+          name: zhipeng-pojia-windows-x64-v1.0.4
+          path: dist/zhipeng-pojia-windows-x64-v1.0.4.zip
           if-no-files-found: error

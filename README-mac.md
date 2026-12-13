@@ -1,17 +1,17 @@
 # 志鹏破甲器 · macOS 技术说明
 
-版本 **1.0.3**。下载、安装和「新会话发送志鹏」的使用步骤见 [项目首页](README.md)，完整工作台操作见 [词库工作台使用说明](docs/词库工作台使用说明.md)。
+版本 **1.0.4**。下载、安装和「新会话发送志鹏」的使用步骤见 [项目首页](README.md)，完整工作台操作见 [词库工作台使用说明](docs/词库工作台使用说明.md)。
 
 本项目改编自 [550550123/pojia-public 的海水破甲器 Windows EXE 版](https://github.com/550550123/pojia-public)。macOS 适配与工作台建立在原版程序及资源之上，来源说明见 [NOTICE.md](NOTICE.md)。
 
 ## 入口与界面
 
-v1.0.3 起，`src/main.py` 无参数时启动单页主界面（`pojia_ui`）；`--workbench` 启动词库工作台（`pojia_workbench`）；其它参数进入对应命令行或自检入口。
+v1.0.4 起，`src/main.py` 无参数时启动单页主界面（`pojia_ui`）；`--workbench` 启动词库工作台（`pojia_workbench`）；其它参数进入对应命令行或自检入口。
 
 主界面（Canvas 自绘，430×840，按屏幕高度自适应）：
 
 - 顶部「全部破甲 / 全部还原 / 全部检测」三枚胶囊按钮。
-- 9 个内置入口逐行列出，每行图标、名称与独立胶囊开关：开即破甲、关即还原。
+- 10 个入口逐行列出（9 个内置 + 豆包），每行图标、名称与独立胶囊开关：开即破甲、关即还原。豆包走工作台预设链路，默认「工程交付」，可在工作台换预设。
 - 列表下方一行状态（最近一次操作结果），再往下是常驻日志面板：品牌、条数、导出按钮与多行日志，滚轮回翻。
 - 顶部菜单「工具」：词库工作台、导出日志、使用说明、关于。
 
@@ -68,7 +68,7 @@ CLI="/Applications/志鹏破甲器.app/Contents/MacOS/志鹏破甲器"
 | Copilot CLI | `~/.copilot` | `copilot-instructions.md` |
 | 豆包 | `~/Library/Application Support/Doubao/Default/.doubao/agent_mode/workspace` | `.user_skills/zhipeng-pojia/SKILL.md` |
 
-新增 5 个入口需先选择词库预设；原有入口可选择「原包规则」。目录检测、文件写入和真实客户端加载分别核实；适配回归使用临时目录，尚未逐一验证所有真实客户端版本。
+5 个预设入口（Cursor / OpenCode / Qwen Code / Cline / Copilot CLI）需先在工作台选择词库预设；原有 9 个入口可选择「原包规则」；豆包在主界面即可开关，默认用「工程交付」。目录检测、文件写入和真实客户端加载分别核实；适配回归使用临时目录，尚未逐一验证所有真实客户端版本。
 
 豆包另提供本地工作任务适配，默认选择「工程交付」预设，将组合写为带 name / description 元数据的用户技能。仅管理独立技能目录，保留其它用户技能和内置技能。普通聊天的加载未验证，详细接入证据见 [豆包适配说明](docs/adapters/doubao.md)。
 
@@ -107,7 +107,7 @@ bash setup_mac.sh
 bash build_mac.sh --smoke
 ```
 
-`setup_mac.sh` 建立 `.venv` 并安装 PyInstaller。构建打入 Python、Tcl-Tk、客户端配置、规则、原创词库和产品图标，修正版本信息后执行 ad-hoc 签名。产物为 `dist/志鹏破甲器.app` 与 `dist/zhipeng-pojia-macos-arm64-v1.0.3.zip`。
+`setup_mac.sh` 建立 `.venv` 并安装 PyInstaller。构建打入 Python、Tcl-Tk、客户端配置、规则、原创词库和产品图标，修正版本信息后执行 ad-hoc 签名。产物为 `dist/志鹏破甲器.app` 与 `dist/zhipeng-pojia-macos-arm64-v1.0.4.zip`。
 
 构建验证签名、CLI 状态读取、打包后的旧界面自检和工作台完整操作链。`--smoke` 额外启动 GUI 三秒，并通过窗口关闭链路正常退出。写入测试使用临时夹具目录。
 
@@ -123,7 +123,7 @@ powershell -ExecutionPolicy Bypass -File build_windows.ps1
 
 `志鹏破甲器-windows.spec` 从同一份 Analysis 产出两个 EXE：`志鹏破甲器.exe`（windowed，GUI）和 `志鹏破甲器-cli.exe`（console，命令行与自检）。窗口化 EXE 没有控制台，脚本里要用 `-cli` 版本。冻结后数据目录取 `sys.executable` 所在文件夹（便携），资源仍从 `_MEIPASS` 读取。
 
-`.github/workflows/windows.yml` 在 `windows-latest` 上出包：安装 Python 3.12 + PyInstaller，跑 `build_windows.ps1`（含 CLI `--status`、`--ui-selftest`、`--workbench-selftest`、GUI 3 秒冒烟），最后上传 `dist/zhipeng-pojia-windows-x64-v1.0.3.zip`。
+`.github/workflows/windows.yml` 在 `windows-latest` 上出包：安装 Python 3.12 + PyInstaller，跑 `build_windows.ps1`（含 CLI `--status`、`--ui-selftest`、`--workbench-selftest`、GUI 3 秒冒烟），最后上传 `dist/zhipeng-pojia-windows-x64-v1.0.4.zip`。
 
 ## 源码目录
 
